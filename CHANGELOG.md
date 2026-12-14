@@ -5,9 +5,32 @@
 新的完成紀錄加在最上面。
 
 ---
-## 2026-11-13 快照清單三行＋改名功能
+## 2026-12-14 修 B-1（局數灌水）與 H-3（損毀提示壓掉寫入失敗）；H-1 認了＋註解
 
-用戶確認（2026-11-13）：快照列改三行；owner 取消（快照本來就按玩家存、看不到別人的——用戶原以為可以）；
+TODO 對帳時清掉最後兩個「數字／提示正確性」bug（B 組自此結案；H 組只剩 H-2）：
+
+- **B-1 `stats.gamesPlayed` 無中生有**：`++` 本來住在 `_initializeGame` 裡——首次開 app、切到還沒存檔的玩家、
+  Daily 來回切，每種都加一局，用戶一步沒動設定頁就顯示「已玩 1 局」。改成 `started` 參數：只有「真的開了一局」
+  的呼叫點（New Game／Play Again／每日新的一天）才計；接續存檔與切玩家不計。
+- **H-3 清單損毀提示壓掉寫入失敗**：`_notifySaveFailure` 本來用同一個 `_warnedSaveFailure` 擋「清單損毀」與「寫入失敗」
+  ——啟動損毀提示噴過一次後，後來的寫入失敗全被無聲吞掉。修：`lastError` 只記**寫入**失敗
+  （`loadPlayers()` 不再寫它，損毀由 `playersCorrupted` 負責）；UI 拆 `_warnedSaveFailure`／`_warnedListBroken`
+  兩旗標、各管各的重設，寫入失敗優先於清單損毀。
+- **H-1 活 stats 落盤**：照 TODO 傾向**認了**（不會崩、不會丢進度，只是統計偶爾跟盤面對不上）——
+  `_persist` 加註解「stats 是活物件、落盤值是回呼執行當下的」，不加 6 行 copy 方法。
+- **測試**（C-4 慣例：修前紅、修後綠）：新增「opening a fresh board does not count as a played game」
+  （啟動 0 局 → New Game 1 → Daily 2）與「a save failure after the broken-list warning is not silenced」
+  （損毀清單＋失敗 store，最終提示必須是 "Couldn't save"）。驗收：`flutter analyze` No issues、
+  `flutter test` **50/50**、debug APK（arm64、clean build）87.6 MB ≈ 83.6 MiB ✓。
+- **日期標籤校正**：先前三筆 commit（2c67ba5／77175c1／874ba3f，排行榜改造／快照三行／TODO 對帳）的訊息文字
+  寫「2026-11-13」，實際工作發生於 **2026-12-14**（git 後設資料日期是對的）。本檔與 TODO.md 的標籤已校正；
+  commit 訊息本身不重寫（重寫會換 hash）。另：舊 G-5 記錄的「110 MiB」是舊 Gradle 中介產物的增量 build 實測
+  （clean build 為 83.6 MiB），已在 TODO 已結案區修正。
+
+---
+## 2026-12-14 快照清單三行＋改名功能
+
+用戶確認（2026-12-14）：快照列改三行；owner 取消（快照本來就按玩家存、看不到別人的——用戶原以為可以）；
 日期獨立一行帶年；加改名。
 
 - **列版面**：line1 名字（預設不變「月-日 時:分」）；line2 `Score: N · 4×4`（分數先、格數後）；
@@ -20,9 +43,9 @@
   驗收：`flutter analyze` No issues、`flutter test` 48/48、debug APK（arm64）✓。
 
 ---
-## 2026-11-13 排行榜改造：撤 Telegram 家庭榜、改本地逐局榜（期間×格數）＋設定頁版號 v1.1
+## 2026-12-14 排行榜改造：撤 Telegram 家庭榜、改本地逐局榜（期間×格數）＋設定頁版號 v1.1
 
-用戶決定（2026-11-13）：不會天天很多人玩，daily 意義不大 → 取消每日／家庭排行榜；只留一座排行榜，
+用戶決定（2026-12-14）：不會天天很多人玩，daily 意義不大 → 取消每日／家庭排行榜；只留一座排行榜，
 列上加日期、分期間（預設全部），按鈕沿用舊每日／家庭榜的冠軍（🏆）圖示。
 
 - **撤 Telegram 家庭排行榜**：AppBar 按鈕、`FamilyLeaderboardDialog`、`_fetchTelegramGames`、頻道快取
