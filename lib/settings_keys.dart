@@ -7,10 +7,9 @@ class Prefs {
   static const boardSize = 'board_size';
   static const haptics = 'haptics';
 
-  // Telegram 家庭排行榜（token 明碼存 prefs，見 TODO.md E「必守的三條」）
+  // Telegram 自動送分（token 明碼存 prefs，見 TODO.md E「必守的三條」）
   static const telegramChannel = 'telegram_channel';
   static const telegramToken = 'telegram_token';
-  static const telegramCache = 'telegram_cache';
   static const telegramLastGame = 'telegram_last_game';
 
   // 遊戲資料（GameStorage 用）；遊戲資料 key 一律 `<base>/<player>` namespace
@@ -19,6 +18,9 @@ class Prefs {
   static const snapshots = 'snapshots';
   static const bestScores = 'best_scores';
   static const stats = 'stats';
+
+  // 例外：排行榜的逐局歷史是**全域**清單（非 per-player namespace）——排行榜跨玩家排名。
+  static const gameHistory = 'game_history';
 
   // 玩家（per-player profiles）
   static const players = 'players';
@@ -52,6 +54,9 @@ class PrefsDefaults {
   /// 舊版全域資料遷移時搬進的預設玩家。
   static const defaultPlayer = 'Player';
 
-  /// 本地排行榜每格數取前 N 名。
+  /// 排行榜逐局歷史的上限：滿了丟最老的。
+  static const gameHistoryLimit = 1000;
+
+  /// 本地排行榜每「期間×格數」取前 N 名。
   static const leaderboardTopN = 10;
 }

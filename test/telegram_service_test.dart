@@ -1,6 +1,5 @@
 import 'package:d2048/telegram_service.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('normalizeChannel', () {
@@ -49,32 +48,8 @@ void main() {
     expect(games[1].score, 512);
   });
 
-  test('ranked sorts by date desc, then score desc', () {
-    const games = [
-      TelegramGame(id: '1', date: 20261110, size: 4, player: 'A', score: 9999),
-      TelegramGame(id: '2', date: 20261111, size: 4, player: 'B', score: 100),
-      TelegramGame(id: '3', date: 20261111, size: 4, player: 'C', score: 300),
-    ];
-    final ids = TelegramService.ranked(games).map((g) => g.id).toList();
-    expect(ids, ['3', '2', '1']);
-  });
-
   test('newGameId returns distinct ids', () {
     final ids = {for (var i = 0; i < 100; i++) TelegramService.newGameId()};
     expect(ids.length, 100);
-  });
-
-  test('cache round-trips per channel', () async {
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-    await TelegramService.writeCache(prefs, 'fam', [
-      const TelegramGame(id: 'x', date: 1, size: 4, player: 'A', score: 2),
-    ]);
-    final hit = TelegramService.readCache(prefs, 'fam');
-    expect(hit.single.id, 'x');
-    expect(hit.single.player, 'A');
-    expect(hit.single.score, 2);
-    // 換頻道後不可沿用舊頻道的快取。
-    expect(TelegramService.readCache(prefs, 'other'), isEmpty);
   });
 }

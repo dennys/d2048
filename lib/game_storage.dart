@@ -110,16 +110,12 @@ class GameStats {
   int wins;
   int maxTile;
   int totalMerges;
-  int dailyBest; // 今天 daily 局的最高分
-  int lastDailyDate; // 0 = 沒玩過；否則 = 該 dailyBest 對應的日期 seed（如 20261110）
 
   GameStats({
     this.gamesPlayed = 0,
     this.wins = 0,
     this.maxTile = 0,
     this.totalMerges = 0,
-    this.dailyBest = 0,
-    this.lastDailyDate = 0,
   });
 
   Map<String, dynamic> toJson() => {
@@ -127,8 +123,6 @@ class GameStats {
         'wins': wins,
         'maxTile': maxTile,
         'totalMerges': totalMerges,
-        'dailyBest': dailyBest,
-        'lastDailyDate': lastDailyDate,
       };
 
   factory GameStats.fromJson(Map<String, dynamic> json) => GameStats(
@@ -136,8 +130,30 @@ class GameStats {
         wins: json['wins'] as int? ?? 0,
         maxTile: json['maxTile'] as int? ?? 0,
         totalMerges: json['totalMerges'] as int? ?? 0,
-        dailyBest: json['dailyBest'] as int? ?? 0,
-        lastDailyDate: json['lastDailyDate'] as int? ?? 0,
+      );
+}
+
+/// 一局結束的記錄（本地排行榜的原料），date 是 yyyymmdd（結束時的本地日期）。
+class GameRecord {
+  final int date;
+  final int size;
+  final String player;
+  final int score;
+
+  const GameRecord({
+    required this.date,
+    required this.size,
+    required this.player,
+    required this.score,
+  });
+
+  Map<String, dynamic> toJson() => {'date': date, 'size': size, 'player': player, 'score': score};
+
+  factory GameRecord.fromJson(Map<String, dynamic> json) => GameRecord(
+        date: json['date'] as int,
+        size: json['size'] as int,
+        player: json['player'] as String,
+        score: json['score'] as int,
       );
 }
 
@@ -343,5 +359,36 @@ class GameStorage {
   /// [player] 同 [saveGame]：排程當下就定型，不要在寫入執行時才讀 `currentPlayer`。
   Future<void> saveStats(GameStats stats, String player) async {
     await _write(_key(Prefs.stats, player), jsonEncode(stats.toJson()));
+  }
+
+  /// 排行榜逐局歷史（**全域**清單，非 per-player）。損毀 entry 跳過、不連累其他（同 [loadSnapshots]）。
+  List<GameRecord> loadHistory() {
+    final raw = _prefs.getString(Prefs.gameHistory);
+    if (raw == null) return [];
+    final List<dynamic> decoded;
+    try {
+      decoded = jsonDecode(raw) as List<dynamic>;
+    } catch (_) {
+      return [];
+    }
+    final result = <GameRecord>[];
+    for (final e in decoded) {
+      if (e is! Map<String, dynamic>) continue;
+      try {
+        result.add(GameRecord.fromJson(e));
+      } catch (_) {
+        // 跳過損毀 entry
+      }
+    }
+    return result;
+  }
+
+  /// 加一局記錄；超過上限丟最老的。record 的 player 由呼叫端在排程當下就給定（同 [saveGame]）。
+  Future<void> appendHistory(GameRecord record) async {
+    final list = loadHistory()..add(record);
+    while (list.length > PrefsDefaults.gameHistoryLimit) {
+      list.removeAt(0);
+    }
+    await _write(Prefs.gameHistory, jsonEncode([for (final r in list) r.toJson()]));
   }
 }

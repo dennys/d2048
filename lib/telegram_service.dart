@@ -2,10 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:shared_preferences/shared_preferences.dart';
-
-import 'settings_keys.dart';
-
 /// 從頻道解析出來的一局：id 是去重的 key，date 是 yyyymmdd，size 是格數。
 class TelegramGame {
   final String id;
@@ -33,8 +29,8 @@ class TelegramException implements Exception {
   String toString() => message;
 }
 
-/// Telegram 家庭排行榜：頻道就是資料庫，每局一則訊息。讀取走公開的 `t.me/s/<頻道>`（免憑證），
-/// 寫入走 bot 的 `sendMessage`（需 token）。
+/// Telegram 自動送分：頻道是存檔，每局一則訊息。寫入走 bot 的 `sendMessage`（需 token）；
+/// 讀取走公開的 `t.me/s/<頻道>`（免憑證），**只有設定頁的「測試」按鈕在用**。
 class TelegramService {
   TelegramService._();
 
@@ -100,14 +96,6 @@ class TelegramService {
     return out;
   }
 
-  /// 排序：日期新→舊，同一天分數高→低。
-  static List<TelegramGame> ranked(List<TelegramGame> games) {
-    return [...games]..sort((a, b) {
-        final byDate = b.date.compareTo(a.date);
-        return byDate != 0 ? byDate : b.score.compareTo(a.score);
-      });
-  }
-
   static Future<void> sendMessage({
     required String token,
     required String channel,
@@ -122,43 +110,6 @@ class TelegramService {
     final username = result is Map ? result['username'] : null;
     if (username is! String) throw TelegramException('bad response');
     return username;
-  }
-
-  static List<TelegramGame> readCache(SharedPreferences prefs, String channel) {
-    final raw = prefs.getString(Prefs.telegramCache);
-    if (raw == null) return const [];
-    try {
-      final map = jsonDecode(raw) as Map<String, dynamic>;
-      if (map['channel'] != channel) return const [];
-      return [
-        for (final e in map['games'] as List)
-          TelegramGame(
-            id: e['i'] as String,
-            date: e['d'] as int,
-            size: e['z'] as int,
-            player: e['p'] as String,
-            score: e['v'] as int,
-          ),
-      ];
-    } catch (_) {
-      return const [];
-    }
-  }
-
-  static Future<void> writeCache(
-    SharedPreferences prefs,
-    String channel,
-    List<TelegramGame> games,
-  ) {
-    return prefs.setString(
-      Prefs.telegramCache,
-      jsonEncode({
-        'channel': channel,
-        'games': [
-          for (final g in games) {'i': g.id, 'd': g.date, 'z': g.size, 'p': g.player, 'v': g.score},
-        ],
-      }),
-    );
   }
 
   static Future<Object?> _api(String token, String method, {Map<String, Object?>? json}) async {

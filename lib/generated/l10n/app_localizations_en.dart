@@ -144,13 +144,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get normal => 'Normal';
 
   @override
-  String get dailyLeaderboard => 'Daily leaderboard';
-
-  @override
   String get leaderboard => 'Leaderboard';
 
   @override
-  String get notPlayed => '—';
+  String get periodToday => 'Today';
+
+  @override
+  String get periodWeek => 'Week';
+
+  @override
+  String get periodMonth => 'Month';
+
+  @override
+  String get periodYear => 'Year';
+
+  @override
+  String get periodAll => 'All';
 
   @override
   String get noScores => 'No scores yet';
@@ -173,7 +182,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t read the player list (saved data is damaged). Nothing was overwritten.';
 
   @override
-  String get telegramSection => 'Telegram family leaderboard';
+  String get telegramSection => 'Telegram';
 
   @override
   String get telegramChannel => 'Channel (@username)';

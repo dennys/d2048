@@ -143,13 +143,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get normal => '普通';
 
   @override
-  String get dailyLeaderboard => '每日排行榜';
-
-  @override
   String get leaderboard => '排行榜';
 
   @override
-  String get notPlayed => '—';
+  String get periodToday => '今天';
+
+  @override
+  String get periodWeek => '本週';
+
+  @override
+  String get periodMonth => '本月';
+
+  @override
+  String get periodYear => '今年';
+
+  @override
+  String get periodAll => '全部';
 
   @override
   String get noScores => '還沒有分數';
@@ -170,7 +179,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dataBroken => '讀不到玩家清單（儲存資料損毀）：已保留原始資料，不會覆寫';
 
   @override
-  String get telegramSection => 'Telegram 家庭排行榜';
+  String get telegramSection => 'Telegram';
 
   @override
   String get telegramChannel => '頻道（@使用者名稱）';
@@ -344,13 +353,22 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get normal => '普通';
 
   @override
-  String get dailyLeaderboard => '每日排行榜';
-
-  @override
   String get leaderboard => '排行榜';
 
   @override
-  String get notPlayed => '—';
+  String get periodToday => '今天';
+
+  @override
+  String get periodWeek => '本周';
+
+  @override
+  String get periodMonth => '本月';
+
+  @override
+  String get periodYear => '今年';
+
+  @override
+  String get periodAll => '全部';
 
   @override
   String get noScores => '还没有分数';
@@ -371,7 +389,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get dataBroken => '读不到玩家清单（储存资料损毁）：已保留原始资料，不会覆写';
 
   @override
-  String get telegramSection => 'Telegram 家庭排行榜';
+  String get telegramSection => 'Telegram';
 
   @override
   String get telegramChannel => '频道（@用户名）';
@@ -545,13 +563,22 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get normal => '普通';
 
   @override
-  String get dailyLeaderboard => '每日排行榜';
-
-  @override
   String get leaderboard => '排行榜';
 
   @override
-  String get notPlayed => '—';
+  String get periodToday => '今天';
+
+  @override
+  String get periodWeek => '本週';
+
+  @override
+  String get periodMonth => '本月';
+
+  @override
+  String get periodYear => '今年';
+
+  @override
+  String get periodAll => '全部';
 
   @override
   String get noScores => '還沒有分數';
@@ -572,7 +599,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get dataBroken => '讀不到玩家清單（儲存資料損毀）：已保留原始資料，不會覆寫';
 
   @override
-  String get telegramSection => 'Telegram 家庭排行榜';
+  String get telegramSection => 'Telegram';
 
   @override
   String get telegramChannel => '頻道（@使用者名稱）';

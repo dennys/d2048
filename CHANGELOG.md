@@ -5,6 +5,31 @@
 新的完成紀錄加在最上面。
 
 ---
+## 2026-11-13 排行榜改造：撤 Telegram 家庭榜、改本地逐局榜（期間×格數）＋設定頁版號 v1.1
+
+用戶決定（2026-11-13）：不會天天很多人玩，daily 意義不大 → 取消每日／家庭排行榜；只留一座排行榜，
+列上加日期、分期間（預設全部），按鈕沿用舊每日／家庭榜的冠軍（🏆）圖示。
+
+- **撤 Telegram 家庭排行榜**：AppBar 按鈕、`FamilyLeaderboardDialog`、`_fetchTelegramGames`、頻道快取
+  （`readCache`／`writeCache`／`telegram_cache` key）、`TelegramService.ranked()` 全移除。**自動送分與設定頁保留**
+  （`fetchGames`／`parseGames` 仍被「測試」按鈕使用）；設定區標題从「Telegram 家庭排行榜」改成「Telegram」。
+- **新本地逐局歷史** `game_history`（**全域**清單、非 per-player namespace——排行榜跨玩家排名）：
+  `_publishGame()`（一局結束的鉤子）append 一筆 `{date, size, player, score}`，上限 `gameHistoryLimit=1000`、滿了丢最老；
+  讀取逐筆容錯（同 snapshots）。daily 局的分數也進榜（一律 4×4）。
+- **排行榜 dialog 改寫**：一局一列（rank／名字／日期／分數，Top 10、前 3 名粗體），兩列 `SegmentedButton`
+  （都包 FittedBox 防溢出）：期間 今天／本週（週一）／本月／今年／全部（**預設全部**），格數 4×4~8×8（預設目前局格數）。
+  舊「每玩家最高分一列」語意移除（`bestScores` 仍供遊戲中 Best 顯示）。
+- **死碼清理**：`GameStats.dailyBest`／`lastDailyDate`（TODO B-2 隨之解消——「每日榜只記今天」的問題不存在了），
+  `_toggleDaily`／`_afterMove` 的 daily 統計塊（跨午夜 `_seed = today` 行為保留）；l10n `dailyLeaderboard`、`notPlayed`；
+  新增 `periodToday/Week/Month/Year/All` ×4 arb。
+- **設定頁版號**：最下方加 `v1.1`（`settings_screen.dart` 的 `_appVersion`，改版本時與 pubspec 同步改）；
+  pubspec `1.0.0+1` → `1.1.0+2`。
+- **測試**：改寫 2 支舊榜測試（family 空狀態→本地榜空狀態；格數切換改種 history），新增「期間預設全部、Today 濾」
+  測試、history 上限／損毀容錯測試；telegram_service_test 刪 `ranked`／快取 2 支。
+  驗收：`flutter analyze` No issues、`flutter test` 47/47、debug APK（arm64）✓ ≈83.6 MiB。
+  未驗證：真機版面（兩列五段按鈕 320 寬，FittedBox 兆底；測試環境是 Ahem 寬字體）、真實 Telegram 傳送。
+
+---
 ## Telegram 家庭排行榜（TODO.md E）
 
 - 新增 `lib/telegram_service.dart`：讀取公開頻道 `t.me/s/<頻道>` 的每日分數（匿名、免 token），以 Bot API `sendMessage` 送出分數（需設定 bot token，bot 須為頻道管理員）。

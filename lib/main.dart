@@ -329,13 +329,7 @@ class _GameScreenState extends State<GameScreen> {
     }
     if (mode == GameMode.daily) {
       final today = dailySeedFor(DateTime.now());
-      if (_seed != null && _seed != today) {
-        // 跨午夜還在玩：這局改算在今天頭上（昨天那筆 dailyBest 不沿用）。
-        _seed = today;
-        stats.lastDailyDate = today;
-        stats.dailyBest = 0;
-      }
-      if (score > stats.dailyBest) stats.dailyBest = score;
+      if (_seed != null && _seed != today) _seed = today; // 跨午夜還在玩：這局改算在今天頭上
     }
     if (mode == GameMode.normal && score > best) {
       best = score;
@@ -500,10 +494,6 @@ class _GameScreenState extends State<GameScreen> {
       setState(() => _restoreSaved(saved, GameMode.daily));
       return;
     }
-    if (stats.lastDailyDate != seed) {
-      stats.lastDailyDate = seed;
-      stats.dailyBest = 0; // 新的一天 → 重算今日最高
-    }
     size = _dailyBoardSize; // 每日局一律 4×4，全家分數才可比
     setState(() => _initializeGame(mode: GameMode.daily, seed: seed));
   }
@@ -519,10 +509,17 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
 
-  /// 一局結束：組好訊息存成「最近一次」；有 token 就自動送到頻道（失敗只提示，不重試）。
+  /// 一局結束：組好訊息存成「最近一次」；順筆記進本地排行榜歷史；有 token 就自動送到頻道（失敗只提示，不重試）。
   void _publishGame() {
     final text = _currentGameMessage();
     widget.prefs.setString(Prefs.telegramLastGame, text);
+    // 本地排行榜原料：一局一筆（全域清單、跨玩家）。_write 吞錯，不await 也-safe。
+    storage.appendHistory(GameRecord(
+      date: dailySeedFor(DateTime.now()),
+      size: size,
+      player: storage.currentPlayer,
+      score: score,
+    ));
     final channel = widget.settings.telegramChannel;
     final token = widget.settings.telegramToken;
     if (channel.isEmpty || token.isEmpty) return;
@@ -578,37 +575,12 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
 
-  /// 家庭排行榜：頻道上的所有對局（抓不到就用快取，永不彈錯誤）。
-  Future<void> _showFamilyLeaderboard() async {
-    final games = await _fetchTelegramGames();
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => FamilyLeaderboardDialog(games: games),
-    );
-  }
-
-  /// 讀頻道對局；成功就寫快取，失敗回傳上次快取（未設定頻道則為空）。
-  Future<List<TelegramGame>> _fetchTelegramGames() async {
-    final channel = widget.settings.telegramChannel;
-    if (channel.isEmpty) return const [];
-    try {
-      final games = await TelegramService.fetchGames(channel);
-      await TelegramService.writeCache(widget.prefs, channel, games);
-      return games;
-    } on TelegramException {
-      return TelegramService.readCache(widget.prefs, channel);
-    }
-  }
-
-
-  /// 本地排行榜（每格數 top N，跨玩家）。
+  /// 本地排行榜：逐局歷史，期間×格數的篩選與排序在 dialog 裡。
   Future<void> _showLeaderboard() async {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => LeaderboardDialog(
-        players: storage.loadPlayers(),
-        bestScoreFor: storage.bestScoreFor,
+        records: storage.loadHistory(),
         initialSize: size,
       ),
     );
@@ -998,11 +970,6 @@ class _GameScreenState extends State<GameScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.emoji_events_outlined),
-            tooltip: l.telegramSection,
-            onPressed: _showFamilyLeaderboard,
-          ),
-          IconButton(
-            icon: const Icon(Icons.leaderboard),
             tooltip: l.leaderboard,
             onPressed: _showLeaderboard,
           ),

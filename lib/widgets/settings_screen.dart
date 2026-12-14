@@ -5,7 +5,11 @@ import '../game_storage.dart';
 import '../settings_model.dart';
 import '../telegram_service.dart';
 
-/// Telegram 家庭排行榜設定：頻道（必填才啟用）、bot token（選填）、測試按鈕。
+/// 設定頁底部顯示的版號：改版本時與 pubspec.yaml 的 `version` 一起改
+/// （執行期沒有不依賴套件讀版號的方式，不為這一行加 package_info_plus）。
+const _appVersion = '1.1';
+
+/// Telegram 自動送分設定：頻道（必填才啟用）、bot token（選填）、測試按鈕。
 class _TelegramSection extends StatefulWidget {
   final SettingsModel settings;
 
@@ -212,6 +216,16 @@ class SettingsScreen extends StatelessWidget {
             ListTile(dense: true, title: Text(l.maxTile), trailing: Text('${stats!.maxTile}')),
             ListTile(dense: true, title: Text(l.totalMerges), trailing: Text('${stats!.totalMerges}')),
           ],
+          // 版號：設定頁最下面。
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+            child: Center(
+              child: Text(
+                'v$_appVersion',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).hintColor),
+              ),
+            ),
+          ),
         ],
       ),
     );

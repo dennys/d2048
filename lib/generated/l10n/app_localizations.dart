@@ -358,23 +358,41 @@ abstract class AppLocalizations {
   /// **'Normal'**
   String get normal;
 
-  /// No description provided for @dailyLeaderboard.
-  ///
-  /// In en, this message translates to:
-  /// **'Daily leaderboard'**
-  String get dailyLeaderboard;
-
   /// No description provided for @leaderboard.
   ///
   /// In en, this message translates to:
   /// **'Leaderboard'**
   String get leaderboard;
 
-  /// No description provided for @notPlayed.
+  /// No description provided for @periodToday.
   ///
   /// In en, this message translates to:
-  /// **'—'**
-  String get notPlayed;
+  /// **'Today'**
+  String get periodToday;
+
+  /// No description provided for @periodWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get periodWeek;
+
+  /// No description provided for @periodMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get periodMonth;
+
+  /// No description provided for @periodYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get periodYear;
+
+  /// No description provided for @periodAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get periodAll;
 
   /// No description provided for @noScores.
   ///
@@ -415,7 +433,7 @@ abstract class AppLocalizations {
   /// No description provided for @telegramSection.
   ///
   /// In en, this message translates to:
-  /// **'Telegram family leaderboard'**
+  /// **'Telegram'**
   String get telegramSection;
 
   /// No description provided for @telegramChannel.

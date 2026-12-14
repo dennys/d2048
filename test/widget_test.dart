@@ -532,6 +532,32 @@ void main() {
     expect(storage.loadStatsFor('A').gamesPlayed, 7);
   });
 
+  test('game history appends, caps at the limit, and skips corrupt entries', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final storage = GameStorage(prefs);
+    await storage.addPlayer('A');
+    await storage.appendHistory(GameRecord(date: 20261101, size: 4, player: 'A', score: 10));
+    await storage.appendHistory(GameRecord(date: 20261102, size: 5, player: 'B', score: 20));
+    final loaded = storage.loadHistory();
+    expect(loaded.length, 2);
+    expect(loaded[1].player, 'B'); // 全域清單：放得下別位玩家的記錄
+    expect(loaded[1].date, 20261102);
+
+    // 超過上限 → 丢最老的（score=i 一路加到 limit+4 → 最老留下的是 i=5）
+    for (var i = 0; i < PrefsDefaults.gameHistoryLimit + 5; i++) {
+      await storage.appendHistory(GameRecord(date: 20260101, size: 4, player: 'A', score: i));
+    }
+    final capped = storage.loadHistory();
+    expect(capped.length, PrefsDefaults.gameHistoryLimit);
+    expect(capped.first.score, 5);
+
+    // 單筆損毀不連累其他
+    await prefs.setString(
+        Prefs.gameHistory, '[{"date":20260101,"size":4,"player":"A","score":1}, "oops", 42]');
+    expect(storage.loadHistory().length, 1);
+  });
+
   test('daily seed is the local date', () {
     expect(dailySeedFor(DateTime(2026, 11, 10)), 20261110);
   });
@@ -585,7 +611,7 @@ void main() {
     expect(find.text('1024!'), findsNothing); // 自動消失
   });
 
-  testWidgets('family leaderboard opens and shows empty state without a channel', (tester) async {
+  testWidgets('leaderboard opens with empty state when nothing is recorded', (tester) async {
     final settings = await loadSettings();
     final prefs = await SharedPreferences.getInstance();
     await seedPlayer(prefs, 'A');
@@ -595,7 +621,7 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.emoji_events_outlined));
     await tester.pumpAndSettle();
-    expect(find.text('Telegram family leaderboard'), findsOneWidget);
+    expect(find.text('Leaderboard'), findsOneWidget);
     expect(find.text('No scores yet'), findsOneWidget);
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pumpAndSettle();
@@ -606,14 +632,15 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     await seedPlayer(prefs, 'A');
     final storage = GameStorage(prefs);
-    await storage.setBestScore(4, 100);
-    await storage.setBestScore(6, 7);
+    final today = dailySeedFor(DateTime.now());
+    await storage.appendHistory(GameRecord(date: today, size: 4, player: 'A', score: 100));
+    await storage.appendHistory(GameRecord(date: today, size: 6, player: 'A', score: 7));
 
     await tester.pumpWidget(Game2048App(settings: settings, prefs: prefs));
     await tester.pumpAndSettle();
 
     // 開排行榜（finding 1：以前 layout 會 throw）
-    await tester.tap(find.byIcon(Icons.leaderboard));
+    await tester.tap(find.byIcon(Icons.emoji_events_outlined));
     await tester.pumpAndSettle();
     expect(find.text('Leaderboard'), findsOneWidget);
     // 預設 4×4 欄：A 100
@@ -624,6 +651,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('7'), findsOneWidget);
     expect(find.text('100'), findsNothing);
+  });
+
+  testWidgets('leaderboard period defaults to all, Today narrows it', (tester) async {
+    final settings = await loadSettings();
+    final prefs = await SharedPreferences.getInstance();
+    await seedPlayer(prefs, 'A');
+    final storage = GameStorage(prefs);
+    final now = DateTime.now();
+    await storage.appendHistory(
+        GameRecord(date: dailySeedFor(now), size: 4, player: 'A', score: 500));
+    await storage.appendHistory(GameRecord(
+        date: dailySeedFor(now.subtract(const Duration(days: 40))), size: 4, player: 'A', score: 900));
+
+    await tester.pumpWidget(Game2048App(settings: settings, prefs: prefs));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.emoji_events_outlined));
+    await tester.pumpAndSettle();
+
+    // 預設「全部」：40 天前那筆 900 仍在榜上（且排第一）
+    expect(find.text('900'), findsOneWidget);
+    expect(find.text('500'), findsOneWidget);
+
+    await tester.tap(find.text('Today'));
+    await tester.pumpAndSettle();
+    expect(find.text('500'), findsOneWidget);
+    expect(find.text('900'), findsNothing);
   });
 
   testWidgets('board tiles stay inside the board frame', (tester) async {
