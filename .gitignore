@@ -32,6 +32,8 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
+# 本機跑 flutter test --coverage 的產物（CI 會上傳 lcov；本機跑一次就多一個未追蹤目錄）
+coverage/
 
 # Symbolication related
 app.*.symbols

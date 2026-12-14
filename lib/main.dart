@@ -870,6 +870,8 @@ class _GameScreenState extends State<GameScreen> {
           margin: const EdgeInsets.all(8.0),
           padding: const EdgeInsets.all(8.0),
           decoration: BoxDecoration(
+            // 棋盤淺色（框 grey[400]／格 grey[300]）是刻意保留的經典 2048 配色、不跟主題——
+            // 盤與磚的顏色是遊戲識別的一部分；文字對比問題另由 colorScheme.onSurfaceVariant 處理（D-3）。
             color: Colors.grey[400],
             borderRadius: BorderRadius.circular(8.0),
           ),
@@ -901,13 +903,18 @@ class _GameScreenState extends State<GameScreen> {
 
   /// 過關／破局的半透明遮罩：蓋在棋盤上面（Stack 的 Positioned.fill）。
   /// 原本當做 Column 的一列 → 不但沒蓋住棋盤，還把 Expanded 的棋盤擠小。
+  /// 內容再包一層 FittedBox(scaleDown)（D-4）：遮罩蓋在棋盤上（正方形、可能被擠矮），
+  /// 窄屏＋大字體時 28px 文字與按鈕可能溢出——與按鈕排／AppBar 標題同一處理。
   Widget _scrim(List<Widget> content) => Positioned.fill(
         child: ColoredBox(
           color: Colors.black54,
           child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: content,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: content,
+              ),
             ),
           ),
         ),
@@ -1030,10 +1037,10 @@ class _GameScreenState extends State<GameScreen> {
                                     '${l.score}: $score',
                                     style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                                   ),
-                                  Text('${l.best}: $best', style: TextStyle(color: Colors.grey[700])),
+                                  Text('${l.best}: $best', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                                   Text(
                                     '${l.moves}: $moves  ${l.undoCount(undoCount)}',
-                                    style: TextStyle(color: Colors.grey[700]),
+                                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                                   ),
                                 ],
                               ),
@@ -1166,7 +1173,7 @@ class _GameScreenState extends State<GameScreen> {
               child: Text(
                 l.swipeHint,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey[700]),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ),
           ],

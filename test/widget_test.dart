@@ -1385,4 +1385,63 @@ void main() {
 
     expect(tester.takeException(), isNull); // 按鈕那排與 AppBar 玩家名都不能溢出
   });
+
+  testWidgets('body text uses theme color, not hardcoded grey (D-3)', (tester) async {
+    // 深色模式下 Colors.grey[700] 對比只有 3.02:1（AA 內文要 4.5）：Best／moves 與
+    // 底部滑動提示三處硬編碼改走 colorScheme.onSurfaceVariant，深浅主题都跟得到。
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    await seedPlayer(prefs);
+    final settings = await SettingsModel.load(prefs);
+    await tester.pumpWidget(Game2048App(settings: settings, prefs: prefs, random: Random(42)));
+    await tester.pumpAndSettle();
+
+    final scheme = Theme.of(tester.element(find.byType(Scaffold))).colorScheme;
+    for (final frag in ['Best: 0', 'Moves: 0', 'Swipe to move']) {
+      final t = tester.widget<Text>(find.textContaining(frag));
+      expect(t.style?.color, scheme.onSurfaceVariant, reason: frag);
+    }
+  });
+
+  testWidgets('game over overlay is reachable on a narrow phone with large text (D-4)', (tester) async {
+    // _scrim 內容本來沒包 fit（D-4）：遮罩蓋在棋盤上（正方形、可能被擠矮），窄屏＋大
+    // 字體時 28px 文字与按鈕可能溢出——按鈕排／AppBar 標題上輪已包 FittedBox，遮罩漏了。
+    // 這支把「之前沒有測試走過破局」的路徑補上；320×640＋1.3 的額度內容實際不溢出
+    //（修前也綠）——它是守門、不是復現，真風險判定留給 D-6 實機。
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    await seedPlayer(prefs);
+    // 封盤的 daily（無相鄰同值）→ 按 Daily 直接看到破局遮罩（與 Play Again 測試同布置）。
+    final dead = [
+      for (var r = 0; r < 4; r++)
+        for (var c = 0; c < 4; c++) (id: r * 4 + c + 1, value: (r + c) % 2 == 0 ? 2 : 4, row: r, col: c),
+    ];
+    await GameStorage(prefs).saveGame(
+      SavedGame(
+        boardSize: 4,
+        tiles: dead,
+        score: 400,
+        moves: 30,
+        undoCount: 0,
+        keepPlaying: false,
+        seed: dailySeedFor(DateTime.now()),
+      ),
+      GameMode.daily,
+      'Player',
+    );
+    final settings = await SettingsModel.load(prefs);
+    await tester.pumpWidget(Game2048App(settings: settings, prefs: prefs, random: Random(1)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Daily'));
+    await tester.pumpAndSettle();
+    expect(find.text('Game Over!'), findsOneWidget);
+    expect(tester.takeException(), isNull); // 遮罩內容在 320×640＋textScale 1.3 下不得溢出
+  });
 }
