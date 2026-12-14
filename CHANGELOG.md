@@ -5,6 +5,28 @@
 新的完成紀錄加在最上面。
 
 ---
+## 2026-12-14 G-1／G-2 收尾＋D-3 深色對比＋D-4 遮罩 fit；兩筆 commit 訊息重寫
+
+- **G-1**：`.gitignore` 加 `coverage/`（`flutter test --coverage` 的本機產物，跑一次就多一個未追蹤目錄）。
+- **G-2**：刪 `android/app/build.gradle.kts` 的 Flutter 範本註解（TODO: Specify your own unique Application ID——
+  applicationId 早就對了，純噪音）。
+- **D-3**：三處硬編碼 `Colors.grey[700]`（Best／moves／底部滑動提示）改走 `colorScheme.onSurfaceVariant`——
+  深色模式對比原本只有 3.02:1，低於 AA 正文 4.5；主題色深淺都跟得到。棋盤的 grey[400]/[300]
+  刻意保留經典 2048 配色（補註解說明）。
+- **D-4**：`_scrim`（過關／破局遮罩）內容包 `FittedBox(scaleDown)`——遮罩蓋在棋盤上（正方形、可能被擠矮），
+  窄屏＋大字體時 28px 文字與按鈕可能溢出；與按鈕排／AppBar 標題同一處理。
+- 測試：`body text uses theme color, not hardcoded grey (D-3)`——修前紅（`git stash` 實測）；
+  `game over overlay is reachable on a narrow phone with large text (D-4)`——守門性質：320×640＋textScale 1.3
+  的額度內容實際不溢出（修前也綠），價值在補上「之前沒有測試走過破局遮罩」的路徑，真風險判定留 D-6 實機。
+- **commit 訊息重寫**（用戶明確同意換 hash）：`77175c1→b40aadf`（快照三行）、`874ba3f→be87382`（TODO 對帳）——
+  訊息寫「2026-11-13」、實際發生於 2026-12-14；排行榜改造 `2c67ba5` 訊息沒有日期、未動。其間 descendant 的
+  hash 也隨之位移（`393febe→3d58c2f`、`dafbb1f→8045f7c`、`365efe6→731af34`、本次修復 `f3f28ef`），舊歷史在 `refs/original/`。
+- **APK 尺寸機制查明**（補 G-5② 記錄）：clean build 87.6 MB ≈ 83.6 MiB、增量 build（有改 Dart 程式碼時）110.4 MB ≈ 105 MiB——
+  內容逐筆一致（532 個 entry 的 compressed size 全同），差的是 zip 死空間：增量打包就地替換 kernel_blob.bin、
+  舊的 ~22.8 MB 資料塊沒被回收。純檔案大小、非內容回歸；尺寸敏感的記錄以 clean build 為準。
+- 驗收：`flutter analyze` No issues、`flutter test` **52/52**、debug APK（arm64）✓。
+
+---
 ## 2026-12-14 修 B-1（局數灌水）與 H-3（損毀提示壓掉寫入失敗）；H-1 認了＋註解
 
 TODO 對帳時清掉最後兩個「數字／提示正確性」bug（B 組自此結案；H 組只剩 H-2）：
@@ -22,10 +44,11 @@ TODO 對帳時清掉最後兩個「數字／提示正確性」bug（B 組自此�
   （啟動 0 局 → New Game 1 → Daily 2）與「a save failure after the broken-list warning is not silenced」
   （損毀清單＋失敗 store，最終提示必須是 "Couldn't save"）。驗收：`flutter analyze` No issues、
   `flutter test` **50/50**、debug APK（arm64、clean build）87.6 MB ≈ 83.6 MiB ✓。
-- **日期標籤校正**：先前三筆 commit（2c67ba5／77175c1／874ba3f，排行榜改造／快照三行／TODO 對帳）的訊息文字
-  寫「2026-11-13」，實際工作發生於 **2026-12-14**（git 後設資料日期是對的）。本檔與 TODO.md 的標籤已校正；
-  commit 訊息本身不重寫（重寫會換 hash）。另：舊 G-5 記錄的「110 MiB」是舊 Gradle 中介產物的增量 build 實測
-  （clean build 為 83.6 MiB），已在 TODO 已結案區修正。
+- **日期標籤校正**：先前兩筆 commit（77175c1 快照三行／874ba3f TODO 對帳）的訊息文字寫「2026-11-13」，
+  實際工作發生於 **2026-12-14**（git 後設資料日期是對的；排行榜改造那筆 2c67ba5 訊息沒有日期、從未錯標）。
+  本檔與 TODO.md 的標籤已校正；這兩筆訊息其後經用戶同意重寫（`77175c1→b40aadf`、`874ba3f→be87382`，
+  hash 換了、舊歷史在 refs/original）。另：舊 G-5 記錄的「110 MiB」是增量 build 實測（clean build 為 83.6 MiB）——
+  機制已查明（增量打包替換 kernel_blob 的 zip 死空間，詳見 2026-12-14 G／D 結案條），已在 TODO 已結案區修正。
 
 ---
 ## 2026-12-14 快照清單三行＋改名功能

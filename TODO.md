@@ -14,9 +14,9 @@
 
 | 組 | 項 | 一句話 |
 |---|---|---|
-| **D 體驗與無障礙** | 6 | 含原本那條實機確認 |
+| **D 體驗與無障礙** | 4 | 含原本那條實機確認 |
 | **F 明確不做** | 8 | 寫死，別每輪再問一次 |
-| **G 收尾 nit** | 3 | .gitignore、gradle 註解、README features |
+| **G 收尾 nit** | 1 | README features |
 | **H 復盤遺留** | 1 | H-2 測試 store 重複（觸發＝出現第五支時收） |
 
 ---
@@ -26,13 +26,6 @@
 * **D-1 鍵盤控制（方向鍵）**——desktop/web **現在完全不能玩**。`_swipe` 已經是單一把 handler，
   只要 `GameScreen` 加 `Focus` + `onKey` 對到 `Direction` 即可。**backlog 裡唯一還值得做的兩個之一。**
 * **D-2 Semantics**——方塊與棋盤無語意標籤（螢幕閱讀器讀到的是無意義的 Stack）。
-* **D-3 深色模式對比不足**——`Colors.grey[700]`（`main.dart:949, 952, 1080`）實算對比 **3.02:1**，
-  低於 AA 正文門檻 4.5。改用 `Theme.of(context).colorScheme.onSurfaceVariant` 這類**已有**的顏色，
-  不要自己算色。棋盤／格子也用死死的 `grey[400]/grey[300]`——若「黑底貼一張淺色棋盤」是刻意保留經典配色，
-  **寫一行註解**，否則會被當成 bug 回報。
-* **D-4 遮罩內容沒做 fit**——`_scrim`（`main.dart:815`）是 `Column`（文字 28px ＋按鈕），
-  但同一輪已把按鈕排與 AppBar 標題包了 `FittedBox(scaleDown)`。棋盤是正方形、可能被擠矮，
-  `textScale 1.3` ＋較長本地字串有 RenderOverflow 風險，而新測試不會進到 game over → 這條路徑無人守。
 * **D-5 web 分享靜默**——`_shareScreenshot()` 在 `kIsWeb` 直接 return，按了完全沒反應。
 * **D-6 窄螢幕 ＋系統大字體的實機確認**（原 2026-11-11 那條，保留原文）
   > 那輪 review 報的「按鈕排／AppBar 標題溢出」是 `flutter test` 的 Ahem 字體（每字元 14×14 方塊，
@@ -78,10 +71,6 @@
 
 # G 收尾 nit（撿起來就順手）
 
-* **G-1** `.gitignore` 加 `coverage/`——CI 现已 `flutter test --coverage`，本機跑一次就多一個未追蹤目錄
-  （已 `git check-ignore` 確認目前**沒**被 ignore）。
-* **G-2** `android/app/build.gradle.kts:22` 還留著 Flutter 範本的 `// TODO: Specify your own unique Application ID`，
-  但 `applicationId` 早就對了 → 純噪音。
 * **G-3** `README.md` Features 還缺：per-player profiles、Daily、分享、里程碑慶祝**都沒寫**（排行榜兩項 2026-12-14 已補）。
   順帶補一句「正式版也含 `shared_preferences_android 2.4.28` ＋ `path_provider_android 2.2.23` 這兩個 pin 舊版」（見下）。
 
@@ -103,13 +92,25 @@
 
 # 已結案（記錄，別再開）
 
+* **2026-12-14 G-1／G-2／D-3／D-4 結案**（程式＋測試，fix commit `f3f28ef`；明細在 CHANGELOG）：
+  G-1 `.gitignore` 加 `coverage/`；G-2 刪 gradle 範本 TODO 註解；
+  D-3 三處硬編碼 `Colors.grey[700]`（Best／moves／滑動提示）改走 `colorScheme.onSurfaceVariant`
+  （深色 3.02:1 → 跟主題色），棋盤 grey[400]/[300] 刻意保留經典配色＋補註解；
+  D-4 `_scrim` 內容包 `FittedBox(scaleDown)`。測試：D-3 一支修前紅（stash 實測）；D-4 一支是**守門**——
+  320×640＋textScale 1.3 的額度內容實際不溢出（修前也綠），價值在補上「之前沒有測試走過破局遮罩」的路徑，
+  真風險判定留 D-6 實機。
+* **2026-12-14 兩筆 commit 訊息重寫**（用戶明確同意換 hash）：快照三行與 TODO 對帳兩筆的訊息寫「2026-11-13」、
+  實際發生於 2026-12-14——`77175c1→b40aadf`、`874ba3f→be87382`（排行榜改造 `2c67ba5` 訊息沒有日期、未動）。
+  其間 descendant 的 hash 也隨之位移（`393febe→3d58c2f`、`dafbb1f→8045f7c`、`365efe6→731af34`、本次修復 `f3f28ef`）；
+  舊歷史在 `refs/original/refs/heads/main`，可救回、看順眼可 `git update-ref -d refs/original/refs/heads/main` 清掉。
 * **2026-12-14 B-1／H-1／H-3 結案**（fix commit，各附一支修前紅、修後綠的復現測試；明細在 CHANGELOG）：
   B-1 `gamesPlayed` 無中生有 → `++` 搬出 `_initializeGame`（`started` 參數），只有「真的開了一局」的呼叫點計；
   H-3 損毀提示壓掉寫入失敗 → `lastError` 只記寫入失敗（`loadPlayers` 不再寫它）、`_notifySaveFailure`
   拆兩旗標各管各的重設、寫入失敗優先；H-1 活 stats 落盤 → 照 TODO 傾向**認了**：`_persist` 加註解
   「stats 是活物件、落盤值是回呼執行當下的」，不加 copy 方法。
-  另校正本檔與 CHANGELOG 的日期標籤：先前三筆 commit（2c67ba5／77175c1／874ba3f）訊息文字寫「2026-11-13」，
-  實際工作發生於 **2026-12-14**——git 後設資料的日期是對的，commit 訊息不重寫（重寫會換 hash），文字以後設資料為準。
+  另校正本檔與 CHANGELOG 的日期標籤：先前兩筆 commit（77175c1 快照三行／874ba3f TODO 對帳）訊息文字寫「2026-11-13」，
+  實際工作發生於 **2026-12-14**（排行榜改造那筆 2c67ba5 訊息沒有日期、從未錯標）。這兩筆訊息已於 2026-12-14 經用戶同意重寫，
+  hash 隨之更動：`77175c1→b40aadf`、`874ba3f→be87382`（明細見「訊息重寫」條）。
 * **2026-12-14 TODO 對帳重整**（純文件）：A-1…A-6 全數已完成——`8e0f106`（`_persist` 鏈隔離）、`2ce44b9`（玩家 key 排程當下定型）、
   `be3d4d0`（`current_player` 不見退回 `players.first`）、`88e98f0`＋`d6151af`（players 損毀不歸零、不造幽靈玩家）、
   `1d94462`（Daily 破局 Play Again 回普通局）、`f5621db`＋`92c939b`（寫入失敗不靜默、setString false 也算失敗），測試全在；
@@ -120,8 +121,10 @@
   ① 備份路徑——AGENTS.md 已改寫（「開發機上一把鑰都沒有、鑰在 Windows 機＋GitHub secrets」）；
   ③ jni pin 結論——AGENTS.md「Dependency pins」已寫「唯一解是 pin」。② 聲稱「AGENTS.md 的 ≈83 MiB 過時、實測 110 MiB」：
   **2026-12-14 複測——clean build 的 debug APK（arm64）＝ 87.6 MB ≈ 83.6 MiB，AGENTS.md 是對的**；
-  「110 MiB」也真實存在過：同日從舊 Gradle 中介產物直接增量 build 量到 110.4 MB ≈ 105 MiB，
-  `flutter clean` 後回到 83.6 MiB（懷疑是舊 merge 產物混進包裡，機制未深究）。兩個數字都是不同 build 狀態的快照，記錄以 clean build 為準。
+  「110 MiB」也真實存在過，且**機制已查明**（同日再實測）：增量 build（有改 Dart 程式碼時）＝ 110.4 MB ≈ 105 MiB，
+  `flutter clean` 後回到 83.6 MiB。兩者的內容逐筆一致（532 個 entry 的壓縮後大小全同、只差 kernel_blob 本身的程式碼差異），
+  差的是 **zip 死空間**：增量打包就地替換 kernel_blob.bin、舊的 ~22.8 MB 資料塊沒被回收——純檔案大小問題、不是內容回歸。
+  尺寸敏感的記錄以 clean build 為準。
 * **E Telegram 家庭排行榜（讀取面）**：實作過（`c2cc0e4`／`be45572`）→ 2026-12-14 依用戶決定撤回（不會天天很多人玩、daily 意義不大），
   排行榜改本地逐局歷史（CHANGELOG「排行榜改造」條）。只留「必守的三條」在 E 節給送分面；架構／實測／驗收記錄以 git log 與 CHANGELOG 為準。
 * **jni on aarch64 主機**：pin（`shared_preferences_android 2.4.28` ＋ `path_provider_android 2.2.23`）
