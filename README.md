@@ -7,19 +7,14 @@ A 2048 puzzle game built with Flutter. Swipe to slide and merge tiles.
 
 ## Features
 
-- Swipe in four directions to move and merge tiles
-- Score, best score (per board size), move counter
 - Undo / redo
 - Board sizes 4×4 to 8×8
-- Auto-save and resume
+- Optional Telegram auto-post of every finished game to a public channel (archive)
 - Named board snapshots (save / rename / load / delete)
-- Win detection (2048) with "keep playing"
 - Haptics on merge (optional)
 - Lifetime stats (games, wins, max tile, merges)
-- Local leaderboard of finished games (one row per game), filterable by period
+- Local leaderboard of finished games, filterable by period
   (today / week / month / year / all) and board size
-- Optional Telegram auto-post of every finished game to a public channel (archive)
-- Version number at the bottom of Settings
 - Localization: English, 繁體中文, 简体中文
 - Light / dark theme
 
