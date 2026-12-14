@@ -85,6 +85,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get saveSnapshot => 'Save snapshot';
 
   @override
+  String get renameSnapshot => 'Rename snapshot';
+
+  @override
   String get loadSnapshot => 'Snapshots';
 
   @override

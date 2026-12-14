@@ -24,6 +24,7 @@
   "youWin": "你贏了！",
   "keepPlaying": "繼續玩",
   "saveSnapshot": "存快照",
+  "renameSnapshot": "修改快照名稱",
   "loadSnapshot": "快照",
   "snapshotName": "名字",
   "noSnapshots": "還沒有快照",

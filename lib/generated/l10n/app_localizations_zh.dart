@@ -84,6 +84,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get saveSnapshot => '存快照';
 
   @override
+  String get renameSnapshot => '修改快照名稱';
+
+  @override
   String get loadSnapshot => '快照';
 
   @override
@@ -294,6 +297,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get saveSnapshot => '存快照';
 
   @override
+  String get renameSnapshot => '修改快照名称';
+
+  @override
   String get loadSnapshot => '快照';
 
   @override
@@ -502,6 +508,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get saveSnapshot => '存快照';
+
+  @override
+  String get renameSnapshot => '修改快照名稱';
 
   @override
   String get loadSnapshot => '快照';

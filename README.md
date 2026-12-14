@@ -12,7 +12,7 @@ A 2048 puzzle game built with Flutter. Swipe to slide and merge tiles.
 - Undo / redo
 - Board sizes 4×4 to 8×8
 - Auto-save and resume
-- Named board snapshots (save / load / delete)
+- Named board snapshots (save / rename / load / delete)
 - Win detection (2048) with "keep playing"
 - Haptics on merge (optional)
 - Lifetime stats (games, wins, max tile, merges)

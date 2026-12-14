@@ -5,6 +5,21 @@
 新的完成紀錄加在最上面。
 
 ---
+## 2026-11-13 快照清單三行＋改名功能
+
+用戶確認（2026-11-13）：快照列改三行；owner 取消（快照本來就按玩家存、看不到別人的——用戶原以為可以）；
+日期獨立一行帶年；加改名。
+
+- **列版面**：line1 名字（預設不變「月-日 時:分」）；line2 `Score: N · 4×4`（分數先、格數後）；
+  line3 日期獨立一行、帶年 `2026-11-13 08:45`（原本是「月/日 時:分」擠在分數·格數同列）。
+- **改名**：🗑 旁加 ✏️ → 沿用存檔對話框（`showSaveSnapshotDialog` 加可選 `title`、預填現名，
+  標題「修改快照名稱」），只改標題——盤面／分數／日期不動；`SnapshotListDialog` 加 `onRename` 回呼，
+  main.dart 改名與刪除共用同一個 `persist`（saveSnapshots＋失敗提示）。
+- l10n：新增 `renameSnapshot` ×4 arb。
+- **測試**：新增「snapshot rename updates the list and persists」（三行內容斷言＋落盤核對）。
+  驗收：`flutter analyze` No issues、`flutter test` 48/48、debug APK（arm64）✓。
+
+---
 ## 2026-11-13 排行榜改造：撤 Telegram 家庭榜、改本地逐局榜（期間×格數）＋設定頁版號 v1.1
 
 用戶決定（2026-11-13）：不會天天很多人玩，daily 意義不大 → 取消每日／家庭排行榜；只留一座排行榜，

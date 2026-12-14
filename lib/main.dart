@@ -702,9 +702,15 @@ class _GameScreenState extends State<GameScreen> {
     _notifySaveFailure(); // 存快照失敗也要讓使用者知道（1159a01 只把提示掛在 _persist，這裡之前只有 debugPrint）
   }
 
-  /// 快照 list：tap 載入、🗑 刪除。
+  /// 快照 list：tap 載入、✏️ 改名、🗑 刪除。
   Future<void> _showSnapshots() async {
     final snapshots = storage.loadSnapshots();
+    // 改名與刪除最後都是「存這份完整清單」→ 共用同一個持久化；存失敗也要讓使用者知道（否則清單看起來像成功了）。
+    Future<void> persist(List<BoardSnapshot> list) async {
+      await storage.saveSnapshots(list);
+      _notifySaveFailure();
+    }
+
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => SnapshotListDialog(
@@ -713,10 +719,8 @@ class _GameScreenState extends State<GameScreen> {
           Navigator.pop(dialogContext);
           _loadSnapshot(s);
         },
-        onDelete: (remaining) async {
-          await storage.saveSnapshots(remaining);
-          _notifySaveFailure(); // 同 _saveSnapshot：刪不掉也要讓使用者知道，否則清單看起來像刪成功了
-        },
+        onDelete: persist,
+        onRename: persist,
       ),
     );
   }

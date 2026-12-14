@@ -328,6 +328,46 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('snapshot rename updates the list and persists', (tester) async {
+    final settings = await loadSettings();
+    final prefs = await SharedPreferences.getInstance();
+    await seedPlayer(prefs);
+    await GameStorage(prefs).saveSnapshots([
+      BoardSnapshot(
+        name: 'old',
+        boardSize: 4,
+        tiles: [(id: 1, value: 2, row: 0, col: 0)],
+        score: 100,
+        savedAt: DateTime(2026, 11, 13, 8, 45),
+      ),
+    ]);
+    await tester.pumpWidget(Game2048App(settings: settings, prefs: prefs, random: Random(42)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.folder_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('old'), findsOneWidget);
+
+    // ✏️ → 改名對話框（預填現名）→ 儲存
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('Rename snapshot'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'new');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    // 清單即時换新名，三行內容：分數·格數／帶年日期
+    expect(find.text('new'), findsOneWidget);
+    expect(find.text('old'), findsNothing);
+    expect(find.text('Score: 100 · 4×4'), findsOneWidget);
+    expect(find.text('2026-11-13 08:45'), findsOneWidget);
+
+    // 真的落盤：重讀還是新名
+    expect(GameStorage(prefs).loadSnapshots().single.name, 'new');
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('reaching 2048 shows win overlay and keep playing', (tester) async {
     final settings = await loadSettings();
     final prefs = await SharedPreferences.getInstance();

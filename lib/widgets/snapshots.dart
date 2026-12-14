@@ -53,19 +53,20 @@ class MiniBoard extends StatelessWidget {
   }
 }
 
-/// 存快照對話框：輸入名字，回傳名字（null = 取消或空）。
-Future<String?> showSaveSnapshotDialog(BuildContext context, String defaultName) async {
+/// 存／改名快照對話框：輸入名字，回傳名字（null = 取消或空）。
+Future<String?> showSaveSnapshotDialog(BuildContext context, String defaultName, {String? title}) async {
   final name = await showDialog<String>(
     context: context,
-    builder: (dialogContext) => _SaveSnapshotDialog(defaultName: defaultName),
+    builder: (dialogContext) => _SaveSnapshotDialog(defaultName: defaultName, title: title),
   );
   return (name == null || name.isEmpty) ? null : name;
 }
 
 class _SaveSnapshotDialog extends StatefulWidget {
   final String defaultName;
+  final String? title; // null = 預設「存快照」標題（存檔／改名共用）
 
-  const _SaveSnapshotDialog({required this.defaultName});
+  const _SaveSnapshotDialog({required this.defaultName, this.title});
 
   @override
   State<_SaveSnapshotDialog> createState() => _SaveSnapshotDialogState();
@@ -85,7 +86,7 @@ class _SaveSnapshotDialogState extends State<_SaveSnapshotDialog> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     return AlertDialog(
-      title: Text(l.saveSnapshot),
+      title: Text(widget.title ?? l.saveSnapshot),
       content: TextField(
         controller: _controller,
         autofocus: true,
@@ -105,17 +106,20 @@ class _SaveSnapshotDialogState extends State<_SaveSnapshotDialog> {
   }
 }
 
-/// 快照 list 對話框：tap 載入、🗑 刪除（[onDelete] 收到刪除後的完整 list，由呼叫方負責持久化）。
+/// 快照 list 對話框：tap 載入、✏️ 改名、🗑 刪除。
+/// [onDelete]／[onRename] 收到改後的完整 list，由呼叫方負責持久化。
 class SnapshotListDialog extends StatefulWidget {
   final List<BoardSnapshot> snapshots;
   final void Function(BoardSnapshot snapshot) onLoad;
   final void Function(List<BoardSnapshot> remaining) onDelete;
+  final void Function(List<BoardSnapshot> renamed) onRename;
 
   const SnapshotListDialog({
     super.key,
     required this.snapshots,
     required this.onLoad,
     required this.onDelete,
+    required this.onRename,
   });
 
   @override
@@ -124,6 +128,22 @@ class SnapshotListDialog extends StatefulWidget {
 
 class _SnapshotListDialogState extends State<SnapshotListDialog> {
   late final List<BoardSnapshot> _items = [...widget.snapshots];
+
+  /// 改名：沿用存檔對話框（預填現名），只改標題——盤面／分數／日期不動。
+  Future<void> _rename(int i) async {
+    final l = AppLocalizations.of(context)!;
+    final old = _items[i];
+    final name = await showSaveSnapshotDialog(context, old.name, title: l.renameSnapshot);
+    if (name == null) return;
+    setState(() => _items[i] = BoardSnapshot(
+          name: name,
+          boardSize: old.boardSize,
+          tiles: old.tiles,
+          score: old.score,
+          savedAt: old.savedAt,
+        ));
+    widget.onRename(_items);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -142,17 +162,33 @@ class _SnapshotListDialogState extends State<SnapshotListDialog> {
                   final d = s.savedAt;
                   return ListTile(
                     leading: MiniBoard(size: s.boardSize, tiles: s.tiles),
+                    // 三行：名字／分數·格數／日期（帶年——快照可能放超過一年）。
                     title: Text(s.name),
-                    subtitle: Text(
-                      '${s.boardSize}×${s.boardSize} · ${l.score}: ${s.score} · '
-                      '${d.month}/${d.day} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}',
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('${l.score}: ${s.score} · ${s.boardSize}×${s.boardSize}'),
+                        Text('${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')} '
+                            '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}'),
+                      ],
                     ),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () {
-                        setState(() => _items.removeAt(i));
-                        widget.onDelete(_items);
-                      },
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.edit_outlined),
+                          tooltip: l.renameSnapshot,
+                          onPressed: () => _rename(i),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () {
+                            setState(() => _items.removeAt(i));
+                            widget.onDelete(_items);
+                          },
+                        ),
+                      ],
                     ),
                     onTap: () => widget.onLoad(s),
                   );

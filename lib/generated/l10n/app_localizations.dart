@@ -244,6 +244,12 @@ abstract class AppLocalizations {
   /// **'Save snapshot'**
   String get saveSnapshot;
 
+  /// No description provided for @renameSnapshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename snapshot'**
+  String get renameSnapshot;
+
   /// No description provided for @loadSnapshot.
   ///
   /// In en, this message translates to:
