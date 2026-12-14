@@ -265,6 +265,32 @@ void main() {
     expect(readBoard(tester, 5).length, 2);
   });
 
+  testWidgets('opening a fresh board does not count as a played game', (tester) async {
+    // B-1：stats.gamesPlayed++ 本來住在 _initializeGame 裡——首次開 app、切到還沒有存檔的
+    // 玩家、Daily 來回切，每種都加一局，用戶一步沒動設定頁就顯示「已玩 1 局」。
+    // 現在改成 started 參數：只有「真的開了一局」的呼叫點（New Game／Play Again／每日
+    // 新的一天）才計；接續存檔與切玩家不計。
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    await seedPlayer(prefs);
+    final settings = await SettingsModel.load(prefs);
+    await tester.pumpWidget(Game2048App(settings: settings, prefs: prefs, random: Random(42)));
+    await tester.pumpAndSettle();
+
+    int played() => GameStorage(prefs).loadStats().gamesPlayed;
+    expect(played(), 0); // 沒有存檔可接續 → 發了新盤，但一步還沒玩
+
+    await tester.tap(find.text('New Game'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('4×4'));
+    await tester.pumpAndSettle();
+    expect(played(), 1); // New Game＝真的新的一局
+
+    await tester.tap(find.text('Daily'));
+    await tester.pumpAndSettle();
+    expect(played(), 2); // 每日新的一天＝真的新的一局
+  });
+
   testWidgets('game auto-resumes from saved state', (tester) async {
     final settings = await loadSettings();
     final prefs = await SharedPreferences.getInstance();
@@ -987,6 +1013,36 @@ void main() {
     expect(find.text("Who's playing?"), findsNothing);
     expect(find.byType(AnimatedPositioned), findsNWidgets(2)); // 照常開了新局（不是停在空白頁）
     expect(find.textContaining("Couldn't read the player list"), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a save failure after the broken-list warning is not silenced', (tester) async {
+    // H-3：_notifySaveFailure 本來用同一個 _warnedSaveFailure 擋「清單損毀」與「寫入失敗」
+    // ——啟動噴過一次損毀提示後，後來的寫入失敗全被無聲吞掉。現在兩旗標各管各的、
+    // 寫入失敗優先：不管啟動提示與第一筆失敗誰先跑，最後看得到的提示必須是
+    // "Couldn't save"（修之前兩種時序都會卡在 dataBroken）。
+    SharedPreferences.setMockInitialValues({
+      Prefs.players: '{this is not a list',
+      Prefs.currentPlayer: 'Amy',
+    });
+    final seeded = await SharedPreferencesStorePlatform.instance.getAll();
+    final store = _FailingStore(seeded);
+    SharedPreferencesStorePlatform.instance = store;
+    SharedPreferences.resetStatic();
+    addTearDown(() {
+      SharedPreferencesStorePlatform.instance = InMemorySharedPreferencesStore.empty();
+      SharedPreferences.resetStatic();
+    });
+
+    final prefs = await SharedPreferences.getInstance();
+    final settings = await SettingsModel.load(prefs);
+    await tester.pumpWidget(Game2048App(settings: settings, prefs: prefs, random: Random(1)));
+    await tester.pumpAndSettle();
+
+    await swipe(tester, -200, 0); // 寫入失敗 → 不得被啟動那次「清單損毀」旗標壓掉
+    await tester.pumpAndSettle();
+    expect(find.textContaining("Couldn't save"), findsOneWidget);
+    expect(store.writeCalls, greaterThan(0)); // 失敗真的發生過（不是鏈被跳過）
     expect(tester.takeException(), isNull);
   });
 

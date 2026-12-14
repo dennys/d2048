@@ -175,7 +175,9 @@ class _GameScreenState extends State<GameScreen> {
     setState(_loadForCurrentPlayer);
   }
 
-  void _initializeGame({GameMode mode = GameMode.normal, int? seed}) {
+  /// [started]＝真的開了一新局（New Game／Play Again／每日新的一天）→ stats 記一局。
+  /// 接續存檔、切到還沒存檔的玩家、首次啟動輸入名字都會經過這裡，但**不**計（B-1）。
+  void _initializeGame({GameMode mode = GameMode.normal, int? seed, bool started = false}) {
     this.mode = mode;
     _seed = seed;
     _dailyRng = (mode == GameMode.daily && seed != null) ? Random(seed) : null;
@@ -193,7 +195,7 @@ class _GameScreenState extends State<GameScreen> {
     _gameMaxTile = 0;
     _addRandomTile();
     _addRandomTile();
-    stats.gamesPlayed++;
+    if (started) stats.gamesPlayed++;
     _persist();
     _resetTileFlagsAfterFrame(); // 初始方塊也要走 spawn 動畫（isNew 首幀 0.01 → 1.0）
   }
@@ -430,6 +432,7 @@ class _GameScreenState extends State<GameScreen> {
   /// 自動存檔 + 統計：串接寫入（依序落盤，避免並發覆蓋）；每次狀態變更後呼叫。
   Future<void> _pending = Future.value();
   bool _warnedSaveFailure = false;
+  bool _warnedListBroken = false;
 
   void _persist() {
     final game = SavedGame(
@@ -453,28 +456,35 @@ class _GameScreenState extends State<GameScreen> {
     _pending = _pending
         .then((_) async {
           await storage.saveGame(game, mode, player);
+          // stats 是活物件（H-1，決定認了）：落盤值是回呼執行當下的——中間插入 undo 時，
+          // 落盤的統計與盤面可能對不上；6 行的 copy 方法換不到沒人會看見的精度。
           await storage.saveStats(stats, player);
           _notifySaveFailure(); // 留在鏈內：它讀的是這一批寫入剛設好的 storage.lastError
         })
         .catchError((Object e) => debugPrint('d2048 persist step failed: $e'));
   }
 
-  /// 寫入失敗（或 players 清單損毀）只提示一次（同一場失敗不會每步都噴 SnackBar）；某次寫入成功後重設，
-  /// 下次再壞會再提示。不重試也不崩：見 GameStorage.lastError 的說明。
-  /// shortcut: playersCorrupted 為 true 期間，後來的寫入失敗不會再噴第二次（共用同一個
-  /// [_warnedSaveFailure]），真要分清就拆兩個旗標。
+  /// 寫入失敗（或 players 清單損毀）只提示一次（同一場失敗不會每步都噴 SnackBar）；對應條件
+  /// 解除後重設，下次再壞會再提示。不重試也不崩：見 GameStorage.lastError 的說明。
+  /// 兩個旗標各管各的重設（H-3）：先前共用 [_warnedSaveFailure]，啟動「清單壞掉」噴過一次後，
+  /// 後來的寫入失敗會被一起壓住；現在寫入失敗優先於清單損毀。
   void _notifySaveFailure() {
-    if (storage.lastError == null && !storage.playersCorrupted) {
-      _warnedSaveFailure = false;
-      return;
+    final writeFailed = storage.lastError != null;
+    if (!writeFailed) _warnedSaveFailure = false;
+    if (!storage.playersCorrupted) _warnedListBroken = false;
+    if (!writeFailed && !storage.playersCorrupted) return; // 兩邊都乾淨：旗標上面已重設
+    if (writeFailed) {
+      if (_warnedSaveFailure || !mounted) return;
+      _warnedSaveFailure = true;
+    } else {
+      if (_warnedListBroken || !mounted) return;
+      _warnedListBroken = true;
     }
-    if (_warnedSaveFailure || !mounted) return;
-    _warnedSaveFailure = true;
     final l = AppLocalizations.of(context);
     if (l == null) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(storage.playersCorrupted ? l.dataBroken : l.saveFailed)));
+      ..showSnackBar(SnackBar(content: Text(writeFailed ? l.saveFailed : l.dataBroken)));
   }
 
   /// 目前 board 的 TileData（不含已移除的合併殘骸）。
@@ -495,7 +505,7 @@ class _GameScreenState extends State<GameScreen> {
       return;
     }
     size = _dailyBoardSize; // 每日局一律 4×4，全家分數才可比
-    setState(() => _initializeGame(mode: GameMode.daily, seed: seed));
+    setState(() => _initializeGame(mode: GameMode.daily, seed: seed, started: true));
   }
 
   /// 回到普通局：有存檔就接續，沒有就開新局。
@@ -505,7 +515,7 @@ class _GameScreenState extends State<GameScreen> {
       setState(() => _restoreSaved(saved, GameMode.normal));
     } else {
       size = widget.settings.boardSize; // 不沿用 daily 剛用的 4×4
-      setState(() => _initializeGame());
+      setState(() => _initializeGame(started: true));
     }
   }
 
@@ -811,7 +821,7 @@ class _GameScreenState extends State<GameScreen> {
       size = chosen;
     }
     if (!mounted) return;
-    setState(_initializeGame);
+    setState(() => _initializeGame(started: true));
   }
 
   Widget _tile(Tile t, double cell, double gap) {
@@ -1138,7 +1148,9 @@ class _GameScreenState extends State<GameScreen> {
                             // daily 破局：Play Again 一律回普通局。直接 _initializeGame 會沿用 daily 的
                             // 4×4 開一局普通局（也不讀 settings.boardSize），同病因 _restoreNormal()
                             // 已修過，這條路徑漏了。
-                            onPressed: mode == GameMode.daily ? _restoreNormal : () => setState(_initializeGame),
+                            onPressed: mode == GameMode.daily
+                                ? _restoreNormal
+                                : () => setState(() => _initializeGame(started: true)),
                             child: Text(l.playAgain),
                           ),
                         ]),

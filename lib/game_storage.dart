@@ -180,7 +180,8 @@ class GameStorage {
   /// 下一次 addPlayer 把清單蓋成 ['新名字'] → 舊玩家的全部資料永遠不可達。
   bool playersCorrupted = false;
 
-  /// 最近一次寫入失敗的原因（null = 正常）。
+  /// 最近一次寫入失敗的原因（null = 正常）。只有 [\_write] 會寫它：清單損毀由
+  /// [playersCorrupted] 負責、UI 分開提示，兩者不可混（H-3）。
   ///
   /// SharedPreferences 是先同步改記憶體快取、再非同步落盤，所以寫入失敗時遊戲照玩、
   /// 讀得到的還是新值；只有「一直失敗 + app 被殺」才會真的丢進度。也因此**不做重試
@@ -230,8 +231,9 @@ class GameStorage {
       return (jsonDecode(raw) as List<dynamic>).whereType<String>().toList();
     } catch (e) {
       // 損毀 ≠ 沒有：照樣回空清單（呼叫端靠 [playersCorrupted] 分辨），但原始字串一律留著不動。
+      // 不寫 [lastError]：那欄只記「寫入」失敗（H-3）——寫在這裡會讓 UI 把「清單壞掉」
+      // 講成「存不進去」，還把後來真正的寫入失敗提示壓掉。
       playersCorrupted = true;
-      lastError ??= 'players list undecodable: $e';
       debugPrint('d2048 players undecodable: $e');
       return [];
     }
