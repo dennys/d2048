@@ -113,6 +113,28 @@ TODO 對帳時清掉最後兩個「數字／提示正確性」bug（B 組自此�
 - 驗收：`flutter analyze` No issues、`flutter test` 27/27（拿掉 SnackBar 那行會讓新測試紅，驗過）、`flutter build apk --debug --target-platform android-arm64` OK。
 
 ---
+### 同日跟進（下午）：A 組（會吃資料或會崩）6 項＋測試補齊 3 支
+
+（2026-12-14 對帳補記：這批修復同日 14:51–16:46 落地，本條目上午寫完就沒跟上；hash 為憑。
+A-6 的地基（`_write` 彙整＋`lastError`＋`_notifySaveFailure`）見前一小節。）
+
+- **A-1** `8e0f106` `_persist` Future 鏈錯誤隔離：鏈尾加 `.catchError`——不隔離的話，鏈上拋一次、
+  這次啟動後續的自動存檔回呼就永不執行（完全靜默）。
+- **A-2** `2ce44b9` 自動存檔的玩家 key 排程當下定型：`_persist` 在排進鏈的當下 capture `currentPlayer`，
+  防在飛的寫入換人後落到新人的 namespace。
+- **A-3** `be3d4d0` `current_player` 不見時退回 `players.first`：否則所有讀寫落在 `<base>/`（尾巴一個 /），
+  舊資料永遠讀不到、又沒有任何提示。
+- **A-4** `88e98f0`＋`d6151af` players JSON 損毀 ≠「沒有玩家」：不蓋清單（舊玩家資料仍可達、
+  `current_player` 仍看得到他），損毀期間 addPlayer 不新增也不換人（去重失去比對依據 → 幽靈玩家），
+  原始字串保留留人工救回。
+- **A-5** `1d94462` daily 破局 Play Again 回普通局：之前直接 `_initializeGame`，會沿用 daily 的
+  4×4 與 seed 開一局普通的（與「Daily 沿用上次格數」同病因、不同路徑漏了）。
+- **A-6（延伸）** `f5621db`＋`92c939b` `setString` 回 false 也算失敗（平台不擲例外、直接回報失敗的那種）；
+  存快照失敗也要提示（之前只有 debugPrint，UI 裝作沒這回事）。
+- **測試**：`5832ad3` 設定頁第一支測試（`settings_screen.dart` 覆蓋 0% → 100%）；`2e0c2c9` addPlayer 名字
+  正規化（trim／20 字上限／大小寫去重）；`c6a6210` 破損玩家清單＋無存檔可接續情境。
+
+---
 ## 2026-11-10 Code review 修正（REVIEW.md 14 項，review 檔已併入本檔刪除）
 
 Read-only review（`REVIEW.md`，已刪）對 2026-11-10 功能 backlog commit（`a675834`）的 14 項發現：13 項全清、1 項半清（剩 class 合併，搬 TODO.md）。

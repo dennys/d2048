@@ -115,6 +115,7 @@
   `1d94462`（Daily 破局 Play Again 回普通局）、`f5621db`＋`92c939b`（寫入失敗不靜默、setString false 也算失敗），測試全在；
   C-1…C-3 已完成（`5832ad3` 設定頁測試、`2e0c2c9` addPlayer 正規化、`c6a6210` 損毀清單測試等）；
   G-4 已完成（`1.1.0+2` ＋ CHANGELOG ＋ 設定頁顯示 v1.1，比原本提的 lazy 版多做顯示）。C-4（fix commit 附復現測試）是慣例不是待辦 → 併進檔首慣例行。
+  這批 A／C 修復明細已補記進 CHANGELOG「2026-11-11 Code review 修正」條的「同日跟進（下午）」小節（本來沒入檔，當日修復晚於該條目撰寫時間）。
 * **G-5 結案（①③已處理；②的「83 MiB 過時」講錯、「實測 110 MiB」是骯髒狀態的快照）**：
   ① 備份路徑——AGENTS.md 已改寫（「開發機上一把鑰都沒有、鑰在 Windows 機＋GitHub secrets」）；
   ③ jni pin 結論——AGENTS.md「Dependency pins」已寫「唯一解是 pin」。② 聲稱「AGENTS.md 的 ≈83 MiB 過時、實測 110 MiB」：
