@@ -5,6 +5,8 @@
 
 A 2048 puzzle game built with Flutter. Swipe to slide and merge tiles.
 
+![d2048 screenshot](docs/screenshot.png)
+
 ## Features
 
 - Undo / redo
