@@ -11,13 +11,11 @@ A 2048 puzzle game built with Flutter. Swipe to slide and merge tiles.
 
 - Undo / redo
 - Board sizes 4×4 to 8×8
+- Optional Telegram auto-post of every finished game to a public channel (archive)
 - Daily challenge: a seeded 4×4 game every day — the same start for everyone
 - Multiple named players, each with their own board, stats and snapshots
-- Milestone celebration when reaching 1024 / 2048 / 4096
-- Share a finished game as text or screenshot
-- Optional Telegram auto-post of every finished game to a public channel (archive)
-- Named board snapshots (save / rename / load / delete)
 - Haptics on merge (optional)
+- Named board snapshots (save / rename / load / delete)
 - Lifetime stats (games, wins, max tile, merges)
 - Local leaderboard of finished games, filterable by period
   (today / week / month / year / all) and board size
