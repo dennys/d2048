@@ -9,6 +9,10 @@ A 2048 puzzle game built with Flutter. Swipe to slide and merge tiles.
 
 - Undo / redo
 - Board sizes 4×4 to 8×8
+- Daily challenge: a seeded 4×4 game every day — the same start for everyone
+- Multiple named players, each with their own board, stats and snapshots
+- Milestone celebration when reaching 1024 / 2048 / 4096
+- Share a finished game as text or screenshot
 - Optional Telegram auto-post of every finished game to a public channel (archive)
 - Named board snapshots (save / rename / load / delete)
 - Haptics on merge (optional)
@@ -38,6 +42,11 @@ flutter build apk --release --target-platform android-arm64
 
 CI (`.github/workflows/github_action.yaml`) runs analyze, tests, and builds
 debug + release APKs.
+
+`dependency_overrides` in `pubspec.yaml` pins `shared_preferences_android` to
+2.4.28 and `path_provider_android` to 2.2.23 — newer versions of these plugins
+add a native (JNI) build step that this project avoids. The pins are committed,
+so release builds include them as well.
 
 ### Signing
 
