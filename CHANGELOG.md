@@ -1,8 +1,22 @@
 # d2048 CHANGELOG
 
-已完成事项的归档区（把 TODO.md 瘦成「只剩還沒做的事」）。
-**`git log` 才是權威**，這裡只是保留當時的判斷與驗收數字，方便日後回溯「為什麼现在是這樣」。
+已完成事項的歸檔區（把 TODO.md 瘦成「只剩還沒做的事」）。
+**`git log` 才是權威**，這裡只是保留當時的判斷與驗收數字，方便日後回溯「為什麼現在是這樣」。
 新的完成紀錄加在最上面。
+
+---
+## 2026-12-15 快照清單對話框加寬：日期不再擠成兩列
+
+用戶回報快照日期擠成兩列。實測寬度預算（430dp 手機）：預設 `insetPadding` 40 → dialog＝螢幕−80，
+subtitle 欄只拿得到 **89px**；真實 Roboto 日期 ~116px、分數列 ~125px → 換行。
+
+- **修法**（`SnapshotListDialog`）：`insetPadding` 水平 40→16（dialog＝螢幕−32）；內容上限
+  `SizedBox` 340→420（寬螢幕用；8×8 快照的 mini board leading 達 89px）；`ListTile.horizontalTitleGap`
+  16→8（預設兩頭共吃 32px）。430 寬 → subtitle **153px**；412 寬 → 135px（日期＋分數列皆一行）；
+  320 窄機也從負寬（−21）變 43px。
+- **測試**：`snapshot list dialog is wide enough for the date line (430dp phone)`——修前紅（89＜140，
+  實測）、修後綠（153）。測試字體是 Ahem（方字）斷言不了列數，改斷言分配到的寬度。
+- 驗收：`flutter analyze` No issues、`flutter test` **54/54**（原 53＋1）。
 
 ---
 ## 2026-12-15 review 殘留三條處置（H-5 fix＋測試；H-6／F-2 標註）；G-3 README；D 組調整

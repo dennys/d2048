@@ -394,6 +394,37 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('snapshot list dialog is wide enough for the date line (430dp phone)', (tester) async {
+    // 用戶回報日期擠成兩列：insetPadding 預設 40 → dialog = 螢幕−80，430 寬的手機
+    // subtitle 只拿得到 105px；真實 Roboto 日期 ~116px、分數列 ~125px → 換行。
+    // 測試字體是方字（Ahem）永遠會換行，斷言不了列數——改斷言「分配到的寬度」：
+    // 修後 insetPadding 16 → dialog = 螢幕−32 → subtitle 153px；412+ 寬手機同理受益。
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final settings = await loadSettings();
+    final prefs = await SharedPreferences.getInstance();
+    await seedPlayer(prefs);
+    await GameStorage(prefs).saveSnapshots([
+      BoardSnapshot(
+        name: 'wide',
+        boardSize: 4,
+        tiles: [(id: 1, value: 2, row: 0, col: 0)],
+        score: 100,
+        savedAt: DateTime(2026, 11, 13, 8, 45),
+      ),
+    ]);
+    await tester.pumpWidget(Game2048App(settings: settings, prefs: prefs, random: Random(42)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.folder_outlined));
+    await tester.pumpAndSettle();
+
+    // 日期 Text 被 Ahem 擠到換行時，其寬度等於 subtitle 欄的可用寬：
+    // 修前 105（<140 紅）；修後 153（綠）。
+    expect(tester.getSize(find.text('2026-11-13 08:45')).width, greaterThanOrEqualTo(140));
+  });
+
   testWidgets('reaching 2048 shows win overlay and keep playing', (tester) async {
     final settings = await loadSettings();
     final prefs = await SharedPreferences.getInstance();
@@ -998,7 +1029,7 @@ void main() {
     expect(find.text('You win!'), findsOneWidget);
 
     final boardAfter = tester.getRect(find.byType(AspectRatio));
-    expect(boardAfter, boardBefore); // overlay 是蓋在棋盤上面，不是挤成另一列
+    expect(boardAfter, boardBefore); // overlay 是蓋在棋盤上面，不是擠成另一列
     final scrim = tester.getRect(
       find.ancestor(of: find.text('You win!'), matching: find.byType(ColoredBox)).first,
     );

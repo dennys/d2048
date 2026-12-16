@@ -149,9 +149,13 @@ class _SnapshotListDialogState extends State<SnapshotListDialog> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     return AlertDialog(
+      // 預設 inset 40 吃掉 80px 寬：手機上 subtitle 只拿得到 89px，日期（真實字體 ~116px）
+      // 擠成兩列（用戶回報 2026-12-15）。收到 16＋ListTile 間距 16→8，430 寬時 subtitle 153px；
+      // 上限 420 給寬螢幕（8×8 快照的 mini board Leading 達 89px）。斷言見測試「date line (430dp phone)」。
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       title: Text(l.loadSnapshot),
       content: SizedBox(
-        width: 340,
+        width: 420,
         child: _items.isEmpty
             ? Text(l.noSnapshots)
             : ListView.builder(
@@ -161,6 +165,7 @@ class _SnapshotListDialogState extends State<SnapshotListDialog> {
                   final s = _items[i];
                   final d = s.savedAt;
                   return ListTile(
+                    horizontalTitleGap: 8, // 預設 16 兩頭共吃 32px，這裡每一像素都貴
                     leading: MiniBoard(size: s.boardSize, tiles: s.tiles),
                     // 三行：名字／分數·格數／日期（帶年——快照可能放超過一年）。
                     title: Text(s.name),
