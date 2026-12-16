@@ -14,19 +14,21 @@
 
 | 組 | 項 | 一句話 |
 |---|---|---|
-| **D 體驗與無障礙** | 4 | 含原本那條實機確認 |
-| **F 明確不做** | 8 | 寫死，別每輪再問一次 |
-| **G 收尾 nit** | 1 | README features |
+| **D 體驗與無障礙** | 3 | D-1／D-5 降低優先（focus Android）；剩 D-6 實機確認是 active |
+| **F 明確不做** | 9 | 寫死，別每輪再問一次（F-9＝Semantics，2026-12-15 新增） |
 | **H 復盤遺留** | 1 | H-2 測試 store 重複（觸發＝出現第五支時收） |
 
 ---
 
 # D 體驗與無障礙
 
+> **2026-12-15 優先序調整（用戶決定）**：目前 focus on Android、沒有出 Windows/Web 版的規劃 →
+> D-1、D-5 降低優先；D-2（Semantics）決定不做 → 併入 F-9。active 的只剩 D-6（實機確認）。
+
 * **D-1 鍵盤控制（方向鍵）**——desktop/web **現在完全不能玩**。`_swipe` 已經是單一把 handler，
-  只要 `GameScreen` 加 `Focus` + `onKey` 對到 `Direction` 即可。**backlog 裡唯一還值得做的兩個之一。**
-* **D-2 Semantics**——方塊與棋盤無語意標籤（螢幕閱讀器讀到的是無意義的 Stack）。
-* **D-5 web 分享靜默**——`_shareScreenshot()` 在 `kIsWeb` 直接 return，按了完全沒反應。
+  只要 `GameScreen` 加 `Focus` + `onKey` 對到 `Direction` 即可。**2026-12-15 降低優先**（無 Win/Web 出版規劃；
+  原本「值得做的兩個之一」，另一個 D-2 已併入 F-9）。
+* **D-5 web 分享靜默**——`_shareScreenshot()` 在 `kIsWeb` 直接 return，按了完全沒反應。**2026-12-15 降低優先**（同 D-1 理由）。
 * **D-6 窄螢幕 ＋系統大字體的實機確認**（原 2026-11-11 那條，保留原文）
   > 那輪 review 報的「按鈕排／AppBar 標題溢出」是 `flutter test` 的 Ahem 字體（每字元 14×14 方塊，
   > 比真機 Roboto 寬一倍）量出來的假數字，真機 Pixel 5／Poco F5 實測不爆。已防呆：四按鈕排與 AppBar 標題
@@ -66,13 +68,7 @@
 | **F-6** | 跨機的「一台當計分板（hub）」方案 | **不做**。（原本由「被 E 取代」——E 讀取面 2026-12-14 已撤——但結論一樣：榜在本地，不需要專門一台當計分板、也不需要任何人記得貼。） |
 | **F-7** | release signing key 備份 | **非專案問題**（release 在另一台 build，本機只 dev）。但記著：`~/dennys/AGENTS.md` 講的 `~/backups/dNeko-signing-20261109/` **路徑已不存在**，而 d2048 `README` 說 keystore「與 dNeko／dHealth 共用」、dHealth 自己的說明卻說它有獨立 `dhealth.keystore` → 三處矛盾，**要修是改文件，不是改碼** |
 | **F-8** | `tileColor(0)` 的行為 | **不動**。`case 0:` 被刪後 `tileColor(0)` 會落到 `default` 回傳紅色；今天沒人會傳 0（背景格是另外畫的），所以**不是 bug**，但那 2 行刪除換到的價值是 0。真想動就恢復 `case 0` |
-
----
-
-# G 收尾 nit（撿起來就順手）
-
-* **G-3** `README.md` Features 還缺：per-player profiles、Daily、分享、里程碑慶祝**都沒寫**（排行榜兩項 2026-12-14 已補）。
-  順帶補一句「正式版也含 `shared_preferences_android 2.4.28` ＋ `path_provider_android 2.2.23` 這兩個 pin 舊版」（見下）。
+| **F-9** | 無障礙 Semantics（螢幕閱讀器標籤，原 D-2） | **不做**（2026-12-15 用戶決定：只有家人會用，無螢幕閱讀器需求）。方塊／棋盤語意標籤、事件播報都不做 |
 
 ---
 
@@ -92,6 +88,11 @@
 
 # 已結案（記錄，別再開）
 
+* **2026-12-15 review 殘留三條處置＋G-3＋D 組調整**：H-5 `_askPlayerName` 補 await 後二次 mounted 確認
+  （fix＋一支修前紅修後綠的復現測試，全suite 53 支）；H-6 跨午夜 `_dailyRng` 認了（補註解，行為不變）；
+  F-2 undo/redo 不回滾 maxTile／里程碑已標註（補註解，行為不變）；G-3 README Features 補齐
+  （Daily／per-player／里程碑慶祝／分享）＋dependency pin 註記；D-2 Semantics 用戶決定不做（→F-9）、
+  D-1／D-5 降低優先（focus on Android，無 Win/Web 出版規劃）。明細在 CHANGELOG。
 * **2026-12-14 G-1／G-2／D-3／D-4 結案**（程式＋測試，fix commit `f3f28ef`；明細在 CHANGELOG）：
   G-1 `.gitignore` 加 `coverage/`；G-2 刪 gradle 範本 TODO 註解；
   D-3 三處硬編碼 `Colors.grey[700]`（Best／moves／滑動提示）改走 `colorScheme.onSurfaceVariant`

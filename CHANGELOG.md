@@ -5,6 +5,29 @@
 新的完成紀錄加在最上面。
 
 ---
+## 2026-12-15 review 殘留三條處置（H-5 fix＋測試；H-6／F-2 標註）；G-3 README；D 組調整
+
+review.md（2026-11-11）的 H-5／H-6／F-2 三條在 2026-12-14 對帳時掉出（既沒修也沒記處置）——本輪全部處理；
+另加 G-3 與用戶對 D 組的決定。
+
+- **H-5（fix＋測試）** `_askPlayerName`：`await storage.addPlayer(name)` 後補 `if (!mounted) return;`——
+  全檔唯一缺「await 後二次確認」的非同步路徑（`_switchPlayer`／`_saveSnapshot` 的慣例）。
+  測試：首次啟動敲名字按 Save → 寫入卡進 `_GatedStore` 的 gate 時 `pumpWidget(SizedBox())` 拆畫面 → 放行後
+  `takeException()` 為 null、且 Amy 照常進玩家清單（storage 不受畫面拆除影響）。修前紅實測過：
+  `setState() called after dispose()`（stash 掉 lib 重跑）。
+- **H-6（認了＋註解）** 跨午夜仍只改 `_seed`、不重掛 `_dailyRng`：「同 seed 同開局」管的是開局那兩顆，
+  跨午夜續玩的局沿用自己出發時的亂數流，重掛反而把流位置歸零。行為不變、補註解。
+  （原 review 連帶的「dailyBest 歸零」半已隨 2026-12-14 排行榜改造消失。）
+- **F-2（標註）** `_restoreSnapshot` 刻意不回滾 `stats.maxTile`／`_gameMaxTile`：生涯記錄不隨 undo 消失，
+  「先過 2048 再 undo」會留痕、里程碑也不會再慶賀一次。行為不變、補註解（review 原話「刻意或否則都好，請標註」）。
+- **G-3** README Features 補齐：Daily challenge、per-player profiles、里程碑慶祝（1024／2048／4096）、
+  文字／截圖分享；Build 節補 dependency pin 註記（`shared_preferences_android 2.4.28` ＋
+  `path_provider_android 2.2.23`，committed 全域、正式版建置也含）。
+- **D 組調整（2026-12-15 用戶決定）**：D-2 Semantics 不做（只有家人會用）→ 移入 TODO F-9；
+  D-1 鍵盤、D-5 web 分享降低優先——目前 focus on Android，暫無出 Windows/Web 版的規劃。
+- 驗收：`flutter analyze` No issues、`flutter test` 53/53（原 52＋1）。
+
+---
 ## 2026-12-14 G-1／G-2 收尾＋D-3 深色對比＋D-4 遮罩 fit；兩筆 commit 訊息重寫
 
 - **G-1**：`.gitignore` 加 `coverage/`（`flutter test --coverage` 的本機產物，跑一次就多一個未追蹤目錄）。
