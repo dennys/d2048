@@ -10,7 +10,7 @@ import '../telegram_service.dart';
 
 /// 設定頁底部顯示的版號：改版本時與 pubspec.yaml 的 `version` 一起改
 /// （執行期沒有不依賴套件讀版號的方式，不為這一行加 package_info_plus）。
-const _appVersion = '1.1';
+const _appVersion = '1.2';
 
 /// Telegram 自動送分設定：頻道（必填才啟用）、bot token（選填）、測試／同步按鈕。
 class _TelegramSection extends StatefulWidget {
