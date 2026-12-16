@@ -207,6 +207,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get telegramTestFail => 'Connection failed';
 
   @override
+  String get telegramSync => 'Sync';
+
+  @override
+  String telegramSyncOk(int count) {
+    return 'Synced $count new games';
+  }
+
+  @override
+  String get telegramSyncFail => 'Sync failed';
+
+  @override
   String get telegramInvalidChannel =>
       'Invalid channel name (5+ letters, digits or _, starting with a letter)';
 

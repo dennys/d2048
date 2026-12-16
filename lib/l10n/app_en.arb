@@ -77,6 +77,16 @@
   "telegramTest": "Test",
   "telegramTestOk": "Connection OK",
   "telegramTestFail": "Connection failed",
+  "telegramSync": "Sync",
+  "telegramSyncOk": "Synced {count} new games",
+  "@telegramSyncOk": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "telegramSyncFail": "Sync failed",
   "telegramInvalidChannel": "Invalid channel name (5+ letters, digits or _, starting with a letter)",
   "sendToTelegram": "Send to Telegram",
   "telegramSent": "Sent to Telegram",

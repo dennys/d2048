@@ -30,7 +30,7 @@ class TelegramException implements Exception {
 }
 
 /// Telegram 自動送分：頻道是存檔，每局一則訊息。寫入走 bot 的 `sendMessage`（需 token）；
-/// 讀取走公開的 `t.me/s/<頻道>`（免憑證），**只有設定頁的「測試」按鈕在用**。
+/// 讀取走公開的 `t.me/s/<頻道>`（免憑證），設定頁的「測試」與「同步」按鈕在用。
 class TelegramService {
   TelegramService._();
 
@@ -68,7 +68,17 @@ class TelegramService {
   static Future<List<TelegramGame>> fetchGames(String channel) async {
     final (status, body) = await _request(Uri.https('t.me', '/s/$channel'));
     if (status != 200) throw TelegramException('HTTP $status');
-    return parseGames(body);
+    return parseGamesStrict(body);
+  }
+
+  /// [parseGames] ＋版型守衛：頁面裡還有 v2 行、但解析出 0 筆 → 當版型改動報錯，
+  /// 不回空清單——否則呼叫端分不出「真的沒有新記錄」與「解析器壞了」（後者是無聲失敗）。
+  static List<TelegramGame> parseGamesStrict(String html) {
+    final games = parseGames(html);
+    if (games.isEmpty && html.contains('d2048 v2')) {
+      throw TelegramException('page layout changed?');
+    }
+    return games;
   }
 
   /// 解析 `t.me/s/` 的 HTML。格式沒文件、隨時會改，所以只抓節點文字，抓不到就回空清單。

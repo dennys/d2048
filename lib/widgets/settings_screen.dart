@@ -12,11 +12,12 @@ import '../telegram_service.dart';
 /// （執行期沒有不依賴套件讀版號的方式，不為這一行加 package_info_plus）。
 const _appVersion = '1.1';
 
-/// Telegram 自動送分設定：頻道（必填才啟用）、bot token（選填）、測試按鈕。
+/// Telegram 自動送分設定：頻道（必填才啟用）、bot token（選填）、測試／同步按鈕。
 class _TelegramSection extends StatefulWidget {
   final SettingsModel settings;
+  final GameStorage storage;
 
-  const _TelegramSection({required this.settings});
+  const _TelegramSection({required this.settings, required this.storage});
 
   @override
   State<_TelegramSection> createState() => _TelegramSectionState();
@@ -80,6 +81,37 @@ class _TelegramSectionState extends State<_TelegramSection> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  /// 跨機同步：抓頻道預覽頁的近期記錄（匿名、免 token），非破壞性合併進本地歷史。
+  /// 去重／上限由 [GameStorage.mergeHistory] 顧；失敗時提示錯誤、零寫入。
+  Future<void> _sync() async {
+    final l = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await _commit() || !mounted) return;
+    if (widget.settings.telegramChannel.isEmpty) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l.telegramInvalidChannel)));
+      return;
+    }
+    setState(() => _busy = true);
+    String message;
+    try {
+      final games = await TelegramService.fetchGames(widget.settings.telegramChannel);
+      final added = await widget.storage.mergeHistory([
+        for (final g in games)
+          GameRecord(date: g.date, size: g.size, player: g.player, score: g.score),
+      ]);
+      message = l.telegramSyncOk(added);
+    } on TelegramException catch (e) {
+      message = '${l.telegramSyncFail}: $e';
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
@@ -117,9 +149,19 @@ class _TelegramSectionState extends State<_TelegramSection> {
               const SizedBox(height: 8),
               Align(
                 alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: _busy ? null : _test,
-                  child: Text(l.telegramTest),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextButton(
+                      onPressed: _busy ? null : _sync,
+                      child: Text(l.telegramSync),
+                    ),
+                    const SizedBox(width: 8),
+                    TextButton(
+                      onPressed: _busy ? null : _test,
+                      child: Text(l.telegramTest),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -351,7 +393,7 @@ class SettingsScreen extends StatelessWidget {
             onChanged: settings.setHaptics,
           ),
           const Divider(),
-          _TelegramSection(settings: settings),
+          _TelegramSection(settings: settings, storage: storage),
           if (stats != null) ...[
             const Divider(),
             Padding(

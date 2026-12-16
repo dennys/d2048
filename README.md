@@ -63,8 +63,9 @@ Use one keystore for release — rotating it later breaks in-place upgrades.
 
 Every finished game can be posted to a public Telegram channel as a family
 archive. The in-app leaderboard is local (finished games recorded on the
-device, ranked by period and board size); the channel is not read for
-display — only the **Test** button reads it.
+device, ranked by period and board size). **Sync** merges recent games
+posted from other devices into the local history (append-only, deduplicated;
+the channel is never modified); **Test** only checks connectivity.
 
 ### Setup
 
@@ -91,12 +92,23 @@ and is only sent to `api.telegram.org`.
 - **Send manually:** **Send to Telegram** in the share dialog re-sends the most
   recently finished game. Without a token, it opens the system share sheet
   instead, so you can paste the text into the channel yourself.
+- **Sync across devices:** **Sync** in Settings → Telegram fetches the
+  channel's public preview page (anonymous — no bot token needed) and appends
+  games you don't have yet to the local history, so the leaderboard also shows
+  everyone's recent games from other devices. Nothing is deleted or
+  overwritten; rows already present (same date / size / name / score) are
+  skipped. Manual only — nothing happens automatically.
 - Failed sends show an error message and are not retried.
 
 ### Limitations
 
-- The Test button relies on Telegram's public web page (`t.me/s/<channel>`). If
-  Telegram changes that page layout, the test may fail until the app is updated.
+- The Test and Sync buttons rely on Telegram's public web page (`t.me/s/<channel>`).
+  If Telegram changes that page layout, they may fail until the app is updated.
+  Sync additionally reports a parse failure (instead of silently claiming “no
+  new games”) when the page still contains game lines it cannot extract.
+- The preview page only shows **recent** messages — Sync merges recent games
+  across devices, not the channel's full history; games that have scrolled off
+  the page can no longer be fetched.
 - The game date is the local date when the game ended, so players in different
   time zones may see different dates near midnight.
 - Release builds need network access: the Android `INTERNET` permission is

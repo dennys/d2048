@@ -478,6 +478,24 @@ abstract class AppLocalizations {
   /// **'Connection failed'**
   String get telegramTestFail;
 
+  /// No description provided for @telegramSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get telegramSync;
+
+  /// No description provided for @telegramSyncOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced {count} new games'**
+  String telegramSyncOk(int count);
+
+  /// No description provided for @telegramSyncFail.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync failed'**
+  String get telegramSyncFail;
+
   /// No description provided for @telegramInvalidChannel.
   ///
   /// In en, this message translates to:

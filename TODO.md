@@ -44,6 +44,7 @@
 
 > 原本 E 是「Telegram 家庭排行榜」規格，實作過（`c2cc0e4`／`be45572`）後**讀取面 2026-12-14 依用戶決定撤回**：
 > 排行榜改本地逐局歷史（期間×格數，見 CHANGELOG「排行榜改造」條）；頻道保留當送分存檔（自動送／手動補送／測試按鈕）。
+> **2026-12-15 讀取面以新形式回歸**：設定頁「同步」按鈕把頻道近期對局合併進本地 `game_history`（跨機歷史同步；無 daily、手動觸發、非破壞性合併＋解析守衛）。
 > 當時的架構、實測依據與驗收記錄不再留檔——git log 與 CHANGELOG 才是權威。
 > **「必守的三條」對送分面仍然有效**——`settings_keys.dart` 註解與 F-5 還引它。
 
@@ -62,7 +63,7 @@
 |---|---|---|
 | **F-1** | `SavedGame`／`BoardSnapshot` class 合併（原 2026-11-10 那條「finding 11 剩半」） | **won't fix**。兩邊 JSON key 不同、合併要一堆 optional、可讀性變差；序列化去重已完成（`_tilesToJson`／`_tilesFromJson`），剩下的純自我修飾、零使用者價值 |
 | **F-2** | 計時／解謎模式、成就徽章、音效 | **不做**。家庭版 2048，不會有人用。backlog 裡只剩 D-1 鍵盤 ＋ D-2 無障礙值得做 |
-| **F-3** | 全球排行榜／雲端同步（需後端） | **不做**。（原本由「被 E 取代」——E 讀取面 2026-12-14 已撤、跨機排行榜不存在，Telegram 頻道只剩送分存檔——但結論不變。）真要做也絕不是 Firebase/Supabase：原生依賴 → aarch64 開發機 debug build 當場死，且 key 得編進 public repo 的 app |
+| **F-3** | 全球排行榜／雲端同步（需後端） | **不做**。（原本由「被 E 取代」——E 讀取面 2026-12-14 已撤；2026-12-15 以「跨機歷史同步」回歸（抓頻道預覽頁、無後端），仍非雲端同步方案——結論不變。）真要做也絕不是 Firebase/Supabase：原生依賴 → aarch64 開發機 debug build 當場死，且 key 得編進 public repo 的 app |
 | **F-4** | 反作弊（undo 可刷分、seed 只保證同開局） | **不做**。`_historyLimit=200` 步 undo ⇒ 滑錯就 Undo、零成本；榜本來就是家庭內誠信制。（原理由的 `dailyBest` 取 max 隨每日排行榜 2026-12-14 移除；原本打算「榜標題註明誠信制」從未做，現行標題就是「排行榜」，也不再加。） |
 | **F-5** | secure storage／keychain | 見 E「必守的三條」第 3 點 |
 | **F-6** | 跨機的「一台當計分板（hub）」方案 | **不做**。（原本由「被 E 取代」——E 讀取面 2026-12-14 已撤——但結論一樣：榜在本地，不需要專門一台當計分板、也不需要任何人記得貼。） |
@@ -127,7 +128,7 @@
   差的是 **zip 死空間**：增量打包就地替換 kernel_blob.bin、舊的 ~22.8 MB 資料塊沒被回收——純檔案大小問題、不是內容回歸。
   尺寸敏感的記錄以 clean build 為準。
 * **E Telegram 家庭排行榜（讀取面）**：實作過（`c2cc0e4`／`be45572`）→ 2026-12-14 依用戶決定撤回（不會天天很多人玩、daily 意義不大），
-  排行榜改本地逐局歷史（CHANGELOG「排行榜改造」條）。只留「必守的三條」在 E 節給送分面；架構／實測／驗收記錄以 git log 與 CHANGELOG 為準。
+  排行榜改本地逐局歷史（CHANGELOG「排行榜改造」條）；**2026-12-15 讀取面以「跨機歷史同步」回歸**（設定頁「同步」按鈕、無 daily、手動觸發）。只留「必守的三條」在 E 節給送分面；架構／實測／驗收記錄以 git log 與 CHANGELOG 為準。
 * **jni on aarch64 主機**：pin（`shared_preferences_android 2.4.28` ＋ `path_provider_android 2.2.23`）
   就是**唯一解**，不是權宜之計。HEAD 實測：`flutter build apk --debug --target-platform android-arm64`
   **通過**、3.4 s、110 MiB，`pubspec.lock` **無 jni**（share_plus 13.3.1 這版不吃 jni）。規則見 AGENTS.md「Dependency pins」。

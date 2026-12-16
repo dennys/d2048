@@ -203,6 +203,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get telegramTestFail => '連線失敗';
 
   @override
+  String get telegramSync => '同步';
+
+  @override
+  String telegramSyncOk(int count) {
+    return '同步完成，新增 $count 局';
+  }
+
+  @override
+  String get telegramSyncFail => '同步失敗';
+
+  @override
   String get telegramInvalidChannel => '頻道名稱格式錯誤（5 個以上英數或底線，且以英文字母開頭）';
 
   @override
@@ -446,6 +457,17 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get telegramTestFail => '连接失败';
 
   @override
+  String get telegramSync => '同步';
+
+  @override
+  String telegramSyncOk(int count) {
+    return '同步完成，新增 $count 局';
+  }
+
+  @override
+  String get telegramSyncFail => '同步失败';
+
+  @override
   String get telegramInvalidChannel => '频道名称格式错误（5 个以上英数或下划线，且以英文字母开头）';
 
   @override
@@ -687,6 +709,17 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get telegramTestFail => '連線失敗';
+
+  @override
+  String get telegramSync => '同步';
+
+  @override
+  String telegramSyncOk(int count) {
+    return '同步完成，新增 $count 局';
+  }
+
+  @override
+  String get telegramSyncFail => '同步失敗';
 
   @override
   String get telegramInvalidChannel => '頻道名稱格式錯誤（5 個以上英數或底線，且以英文字母開頭）';

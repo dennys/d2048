@@ -399,6 +399,24 @@ class GameStorage {
     await _write(Prefs.gameHistory, jsonEncode([for (final r in list) r.toJson()]));
   }
 
+  /// 跨機同步（頻道抓回來的記錄）合併進本地歷史。非破壞性——只附加、不覆蓋：
+  /// 去重用 [_historyKey]（incoming 內部也去重），超標丟最老（同 [appendHistory]）。回傳實際新增筆數。
+  Future<int> mergeHistory(List<GameRecord> incoming) async {
+    final local = loadHistory();
+    final seen = {for (final h in local) _historyKey(h)};
+    final fresh = <GameRecord>[];
+    for (final r in incoming) {
+      if (seen.add(_historyKey(r))) fresh.add(r);
+    }
+    if (fresh.isEmpty) return 0;
+    final merged = [...local, ...fresh];
+    while (merged.length > PrefsDefaults.gameHistoryLimit) {
+      merged.removeAt(0);
+    }
+    await _write(Prefs.gameHistory, jsonEncode([for (final h in merged) h.toJson()]));
+    return fresh.length;
+  }
+
   // --- 備份（設定頁「備份與還原」）-----------------------------------------
   // 一份 JSON 帶全部遊戲資料：進行中存檔、使用者設定、Telegram 憑證**不在內**
   //（匯出檔會被分享出去，絕不帶 secrets——TODO E「必守的三條」）。
@@ -432,7 +450,10 @@ class GameStorage {
     });
   }
 
-  static String _historyKey(GameRecord r) => '${r.date}|${r.size}|${r.player}|${r.score}';
+  /// 去重鍵。玩家名做空白正規化：頻道端的記錄把名字壓成單行
+  /// （telegram_service 的 gameMessage），本機若有多餘空格會撞不上——備份匯入與跨機同步共用這把鍵。
+  static String _historyKey(GameRecord r) =>
+      '${r.date}|${r.size}|${r.player.replaceAll(RegExp(r'\s+'), ' ').trim()}|${r.score}';
 
   /// 匯入備份 JSON——**非破壞性合併**（這案對吃資料的罪證前科：A 組）：
   /// 新玩家整套進；既有玩家的 stats／bestScores 跳過（計數器合併語意不明），
