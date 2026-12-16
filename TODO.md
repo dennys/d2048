@@ -4,7 +4,7 @@
 **每一支 fix commit 都附一支「會復現那個 bug」的測試**（`cfb06e1` 先例：附 7 支；`readBoard` 從 `AnimatedPositioned` 反推棋盤、`_FailingStore` 連「UI 已走到第 2 步但 store 裡仍是 moves:0」都驗到）。
 
 > **2026-11-11 重整**：全案 read-only review 的發現全部併入本檔（明細曾在 `review.md`，2026-12-15 處置完畢後刪除）；原本重複的
-> Built-in Kotlin 那 60 行背景**已刪**（同樣的內容與證據早在 `CHANGELOG.md:160-190`）。
+> Built-in Kotlin 那 60 行背景**已刪**（同樣的內容與證據在 CHANGELOG「2026-11-09」條）。
 > 新規格 E（Telegram 家庭排行榜）是這輪討論的結論，附實測依據（E 的讀取面 2026-12-14 已撤，見 E 節現況註記）。
 
 > **2026-12-14 重整**：排行榜改造後逐項對過現行程式碼——A 組（A-1…A-6）、C-1…C-3、G-4、G-5 全數做完或遭推翻，
@@ -136,6 +136,6 @@
   `shared_preferences_android 2.4.8` 會在 configuration 就被 AGP 9 擋 → **不是純主機限制**，
   搬進 gitignored 反而讓 CI 直接紅。只在 README 標一句（G-3）。
 * **Built-in Kotlin 遷移**：已完成；證據（`PROBE KGP_APPLIED` 與「AGP 不升 9.5」的決定）在
-  `CHANGELOG.md:160-190`——原 TODO 那 60 行背景與之重複，故刪。
+  CHANGELOG「2026-11-09」條——原 TODO 那 60 行背景與之重複，故刪。
 * **詳細 review 依據**：`review.md`（2026-11-11，read-only，一個檔案都沒改；**2026-12-15 全 20 條處置完畢後刪除**。
   實測過：`analyze` 全淨、`flutter test` 27/27、coverage 72.5%、`gen-l10n` 零 diff、4 支 arb 各 51 key 無脫節、`git status` 乾淨。
