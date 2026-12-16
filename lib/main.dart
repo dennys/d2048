@@ -150,6 +150,7 @@ class _GameScreenState extends State<GameScreen> {
     final name = await showPlayerNameDialog(context);
     if (name == null || !mounted) return;
     await storage.addPlayer(name);
+    if (!mounted) return; // await 後的二次確認（_switchPlayer 同款慣例）：寫入在飛時畫面可能已被拆（review H-5）
     setState(() {
       _awaitingPlayer = false;
       _loadForCurrentPlayer();
@@ -331,7 +332,9 @@ class _GameScreenState extends State<GameScreen> {
     }
     if (mode == GameMode.daily) {
       final today = dailySeedFor(DateTime.now());
-      if (_seed != null && _seed != today) _seed = today; // 跨午夜還在玩：這局改算在今天頭上
+      // 跨午夜還在玩：這局改算在今天頭上。_dailyRng 刻意不重掛——「同 seed 同開局」管的是
+      // 開局那兩顆，跨午夜續玩的局沿用自己出發時的亂數流，重掛反而把流位置歸零（review H-6，認了）。
+      if (_seed != null && _seed != today) _seed = today;
     }
     if (mode == GameMode.normal && score > best) {
       best = score;
@@ -405,6 +408,8 @@ class _GameScreenState extends State<GameScreen> {
     keepPlaying = snapshot.keepPlaying;
     stats.totalMerges = snapshot.totalMerges;
     stats.wins = snapshot.wins;
+    // 刻意不回滾（review F-2，標註）：stats.maxTile 與 _gameMaxTile——生涯記錄不隨 undo 消失，
+    // 「先過 2048 再 undo」會留痕、里程碑也不會再慶賀一次。這是預期行為，不是漏掉。
     _gain = 0; // undo/redo 清掉上一手的 +N 浮字
     gameOver = false;
   }

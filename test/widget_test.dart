@@ -901,6 +901,42 @@ void main() {
     expect(GameStorage(prefs).currentPlayer, 'Mum');
   });
 
+  testWidgets('disposing while the first player name is being written does not setState', (tester) async {
+    // _askPlayerName 是全檔唯一缺「await 後二次 mounted 確認」的非同步路徑（review H-5）：
+    // 首次啟動敲名字按 Save → 寫入卡在 gate 時畫面被拆 → 放行後 setState() called after dispose()。
+    // 用 _GatedStore 把這個視窗固定住。
+    final store = _GatedStore({});
+    SharedPreferencesStorePlatform.instance = store;
+    SharedPreferences.resetStatic();
+    addTearDown(() {
+      SharedPreferencesStorePlatform.instance = InMemorySharedPreferencesStore.empty();
+      SharedPreferences.resetStatic();
+    });
+
+    final prefs = await SharedPreferences.getInstance();
+    final settings = await SettingsModel.load(prefs);
+    await tester.pumpWidget(Game2048App(settings: settings, prefs: prefs, random: Random(1)));
+    await tester.pumpAndSettle();
+    // 無玩家 → 首次啟動：主畫面 placeholder ＋名字對話框標題，兩處同字串
+    expect(find.text("Who's playing?"), findsNWidgets(2));
+
+    await tester.enterText(find.byType(TextField), 'Amy');
+    final writesBefore = store.writeCalls;
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Save'));
+    await tester.pump(); // 對話框 pop、addPlayer 的寫入排進鏈並卡在 gate
+    expect(store.writeCalls, greaterThan(writesBefore)); // 寫入真的在飛
+
+    await tester.pumpWidget(const SizedBox()); // 寫入在飛時拆掉整個畫面
+    store.release();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull); // 修前紅：setState() called after dispose()
+
+    // 寫入本身照常完成（storage 不受畫面拆除影響）：Amy 進玩家清單。
+    // 平台層 key 帶 'flutter.' 前綴（SharedPreferences wrapper 加的），同上面那支 gated 測試的寫法。
+    final all = await store.getAll();
+    expect(jsonDecode(all['flutter.${Prefs.players}']! as String), <String>['Amy']);
+  });
+
   testWidgets('a corrupt players list is not treated as "no players"', (tester) async {
     // loadPlayers() 原本 `catch (_) => []` → 「壞掉」看起來像「沒玩家」→ 出「誰在玩」→
     // 下一次 addPlayer 把清單蓋成只有一人，Amy 的舊資料全部變孤兒。
