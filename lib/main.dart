@@ -1010,7 +1010,10 @@ class _GameScreenState extends State<GameScreen> {
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => SettingsScreen(settings: widget.settings, stats: storage.loadStats()),
+                builder: (_) => SettingsScreen(
+                  settings: widget.settings,
+                  storage: storage,
+                  stats: storage.loadStats()),
               ),
             ),
           ),

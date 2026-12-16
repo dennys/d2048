@@ -507,6 +507,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t send to Telegram'**
   String get telegramSendFailed;
+
+  /// No description provided for @backupSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup & restore'**
+  String get backupSection;
+
+  /// No description provided for @backupHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Exports players, stats, best scores, snapshots and leaderboard history — not settings, in-progress games or the Telegram token. Restart the app after importing.'**
+  String get backupHelp;
+
+  /// No description provided for @exportBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get exportBackup;
+
+  /// No description provided for @exportBackupDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup file shared'**
+  String get exportBackupDone;
+
+  /// No description provided for @importBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get importBackup;
+
+  /// No description provided for @importHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste backup JSON'**
+  String get importHint;
+
+  /// No description provided for @importResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {players} players, {snapshots} snapshots, {history} history rows (skipped {skipped} duplicates)'**
+  String importResult(int players, int snapshots, int history, int skipped);
+
+  /// No description provided for @importFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Import failed'**
+  String get importFailed;
+
+  /// No description provided for @importWriteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported, but writing to storage failed'**
+  String get importWriteFailed;
 }
 
 class _AppLocalizationsDelegate

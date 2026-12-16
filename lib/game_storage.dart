@@ -291,8 +291,11 @@ class GameStorage {
     await _write(key, jsonEncode(game.toJson()));
   }
 
-  List<BoardSnapshot> loadSnapshots() {
-    final raw = _prefs.getString(_key(Prefs.snapshots));
+  List<BoardSnapshot> loadSnapshots() => loadSnapshotsFor(currentPlayer);
+
+  /// 指定 [player] 的快照（[loadSnapshots] 是 currentPlayer 的便利包）。
+  List<BoardSnapshot> loadSnapshotsFor(String player) {
+    final raw = _prefs.getString(_key(Prefs.snapshots, player));
     if (raw == null) return [];
     final List<dynamic> decoded;
     try {
@@ -313,8 +316,10 @@ class GameStorage {
     return result;
   }
 
-  Future<void> saveSnapshots(List<BoardSnapshot> list) async {
-    await _write(_key(Prefs.snapshots), jsonEncode([for (final s in list) s.toJson()]));
+  Future<void> saveSnapshots(List<BoardSnapshot> list) => saveSnapshotsFor(currentPlayer, list);
+
+  Future<void> saveSnapshotsFor(String player, List<BoardSnapshot> list) async {
+    await _write(_key(Prefs.snapshots, player), jsonEncode([for (final s in list) s.toJson()]));
   }
 
   int bestScore(int size) => bestScoreFor(currentPlayer, size);
@@ -393,4 +398,191 @@ class GameStorage {
     }
     await _write(Prefs.gameHistory, jsonEncode([for (final r in list) r.toJson()]));
   }
+
+  // --- 備份（設定頁「備份與還原」）-----------------------------------------
+  // 一份 JSON 帶全部遊戲資料：進行中存檔、使用者設定、Telegram 憑證**不在內**
+  //（匯出檔會被分享出去，絕不帶 secrets——TODO E「必守的三條」）。
+
+  /// 備份格式版號：不相容變更才進位；匯入端拒絕比這新的版本。
+  static const backupSchema = 1;
+
+  /// 組出完整備份 JSON；格式文件在 README「Backup & restore」節。
+  String exportBackupJson() {
+    final players = loadPlayers();
+    final perPlayer = <String, Object?>{};
+    for (final p in players) {
+      final best = <String, int>{};
+      for (final s in PrefsDefaults.boardSizeOptions) {
+        final v = bestScoreFor(p, s);
+        if (v > 0) best[s.toString()] = v;
+      }
+      perPlayer[p] = {
+        'stats': loadStatsFor(p).toJson(),
+        'bestScores': best,
+        'snapshots': [for (final s in loadSnapshotsFor(p)) s.toJson()],
+      };
+    }
+    return jsonEncode({
+      'app': 'd2048',
+      'schema': backupSchema,
+      'exportedAt': DateTime.now().toIso8601String(),
+      'players': players,
+      'perPlayer': perPlayer,
+      'gameHistory': [for (final r in loadHistory()) r.toJson()],
+    });
+  }
+
+  static String _historyKey(GameRecord r) => '${r.date}|${r.size}|${r.player}|${r.score}';
+
+  /// 匯入備份 JSON——**非破壞性合併**（這案對吃資料的罪證前科：A 組）：
+  /// 新玩家整套進；既有玩家的 stats／bestScores 跳過（計數器合併語意不明），
+  /// 快照以 (name, savedAt) 去重後附加、歷史以整列去重後附加（超標丟最老，同 [appendHistory]）。
+  /// 不碰：current_player、進行中存檔、任何設定。**不用 [addPlayer]**：它會順便切目前玩家，
+  /// 匯入不能 hijack 畫面。[ok]=false 時零寫入；落盤失敗見 [BackupImportResult.writeError]。
+  Future<BackupImportResult> importBackup(String text) async {
+    final r = BackupImportResult();
+    Object? decoded;
+    try {
+      decoded = jsonDecode(text);
+    } catch (_) {
+      r.error = 'not valid JSON';
+      return r;
+    }
+    if (decoded is! Map<String, dynamic>) {
+      r.error = 'backup must be a JSON object';
+      return r;
+    }
+    if (decoded['app'] != 'd2048') {
+      r.error = 'not a d2048 backup';
+      return r;
+    }
+    final schema = decoded['schema'];
+    if (schema is! int || schema > backupSchema) {
+      r.error = 'unsupported schema: $schema (this app understands up to $backupSchema)';
+      return r;
+    }
+    if (playersCorrupted) {
+      // 同 addPlayer 的守衛：清單讀不到時去重失去比對依據，匯入只會多幽靈玩家。
+      r.error = 'player list is corrupted; restore it before importing';
+      return r;
+    }
+
+    // 玩家名正規化比照 addPlayer：trim、限長、大小寫不分去重。
+    final localPlayers = loadPlayers();
+    final toAdd = <String>[];
+    final matched = <String>{};
+    for (final e in decoded['players'] as List<dynamic>? ?? const <dynamic>[]) {
+      if (e is! String) continue;
+      final capped = String.fromCharCodes(e.trim().runes.take(PrefsDefaults.playerNameLimit));
+      if (capped.isEmpty) continue;
+      var canonical = capped;
+      for (final p in [...localPlayers, ...toAdd]) {
+        if (p.toLowerCase() == capped.toLowerCase()) {
+          canonical = p;
+          break;
+        }
+      }
+      if (localPlayers.contains(canonical)) {
+        matched.add(canonical);
+      } else if (!toAdd.contains(canonical)) {
+        toAdd.add(canonical);
+      }
+    }
+    r.playersAdded = toAdd.length;
+    r.playersMerged = matched.length;
+
+    final perPlayer = decoded['perPlayer'] is Map<String, dynamic>
+        ? decoded['perPlayer'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    for (final p in [...localPlayers, ...toAdd]) {
+      final entry = perPlayer[p];
+      if (entry is! Map<String, dynamic>) continue;
+      final incoming = <BoardSnapshot>[];
+      for (final e in entry['snapshots'] as List<dynamic>? ?? const <dynamic>[]) {
+        if (e is! Map<String, dynamic>) continue;
+        try {
+          incoming.add(BoardSnapshot.fromJson(e));
+        } catch (_) {
+          // 損毀 entry 跳過（同 loadSnapshots 的逐筆容錯）
+        }
+      }
+      if (toAdd.contains(p)) {
+        // 新玩家：stats／bestScores 整套匯入。
+        final stats = entry['stats'];
+        if (stats is Map<String, dynamic>) {
+          try {
+            await saveStats(GameStats.fromJson(stats), p);
+          } catch (_) {
+            // 損毀 → 留預設 stats
+          }
+        }
+        final best = entry['bestScores'];
+        if (best is Map<String, dynamic>) {
+          final map = <String, int>{};
+          for (final e in best.entries) {
+            final size = int.tryParse(e.key);
+            if (size != null && e.value is int) map[e.key] = e.value as int;
+          }
+          if (map.isNotEmpty) await _write(_key(Prefs.bestScores, p), jsonEncode(map));
+        }
+        if (incoming.isNotEmpty) await saveSnapshotsFor(p, incoming);
+        r.snapshotsAdded += incoming.length;
+      } else {
+        // 既有玩家：stats／bestScores 跳過；快照只附加新的。
+        final local = loadSnapshotsFor(p);
+        final seen = {for (final s in local) '${s.name}@${s.savedAt.millisecondsSinceEpoch}'};
+        final fresh =
+            incoming.where((s) => seen.add('${s.name}@${s.savedAt.millisecondsSinceEpoch}')).toList();
+        if (fresh.isNotEmpty) await saveSnapshotsFor(p, [...local, ...fresh]);
+        r.snapshotsAdded += fresh.length;
+        r.snapshotsSkipped += incoming.length - fresh.length;
+      }
+    }
+    if (toAdd.isNotEmpty) {
+      await _write(Prefs.players, jsonEncode([...localPlayers, ...toAdd]));
+    }
+
+    final historyRaw = decoded['gameHistory'] as List<dynamic>? ?? const <dynamic>[];
+    final localHistory = loadHistory();
+    final seenRows = {for (final h in localHistory) _historyKey(h)};
+    final freshRows = <GameRecord>[];
+    for (final e in historyRaw) {
+      if (e is! Map<String, dynamic>) continue;
+      try {
+        final rec = GameRecord.fromJson(e);
+        if (seenRows.add(_historyKey(rec))) freshRows.add(rec);
+      } catch (_) {
+        // 損毀列跳過
+      }
+    }
+    r.historyAdded = freshRows.length;
+    r.historySkipped = historyRaw.length - freshRows.length;
+    if (freshRows.isNotEmpty) {
+      final merged = [...localHistory, ...freshRows];
+      while (merged.length > PrefsDefaults.gameHistoryLimit) {
+        merged.removeAt(0);
+      }
+      await _write(Prefs.gameHistory, jsonEncode([for (final h in merged) h.toJson()]));
+    }
+
+    r.ok = true;
+    // _write 只記最近一次落盤失敗（既有語意）；UI 端分開提示（H-3）。
+    r.writeError = lastError;
+    return r;
+  }
+}
+
+/// 備份匯入結果。[ok]=false：解析／驗證失敗、零寫入，[error] 是原因；
+/// [ok]=true：合併完成，[writeError] 非 null 表最後一次落盤失敗（資料已在記憶體快取，
+/// 語意同 [GameStorage.lastError]）。
+class BackupImportResult {
+  bool ok = false;
+  String? error;
+  String? writeError;
+  int playersAdded = 0;
+  int playersMerged = 0;
+  int snapshotsAdded = 0;
+  int snapshotsSkipped = 0;
+  int historyAdded = 0;
+  int historySkipped = 0;
 }

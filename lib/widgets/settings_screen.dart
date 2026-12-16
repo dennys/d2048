@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../generated/l10n/app_localizations.dart';
 import '../game_storage.dart';
@@ -128,12 +131,159 @@ class _TelegramSectionState extends State<_TelegramSection> {
   }
 }
 
-/// 設定頁（比照 dHealth 的 SetupScreen）：語言、主題、震動、Telegram、統計。
+/// 匯入貼上對話框：controller 一定要在 dialog 自己的 dispose 釋放，不能在
+/// [showDialog] 的 await 返回後立刻 dispose——pop 當下就 resolve，退場動畫
+/// 期間 TextField 還挂在樹上（同 players.dart 的 [_PlayerNameDialog]）。
+class _ImportPasteDialog extends StatefulWidget {
+  const _ImportPasteDialog();
+
+  static Future<String?> show(BuildContext context) => showDialog<String>(
+        context: context,
+        builder: (_) => const _ImportPasteDialog(),
+      );
+
+  @override
+  State<_ImportPasteDialog> createState() => _ImportPasteDialogState();
+}
+
+class _ImportPasteDialogState extends State<_ImportPasteDialog> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(l.importBackup),
+      content: TextField(
+        controller: _controller,
+        maxLines: 8,
+        minLines: 3,
+        decoration: InputDecoration(labelText: l.importHint),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
+        TextButton(
+          onPressed: () => Navigator.pop(context, _controller.text.trim()),
+          child: Text(l.importBackup),
+        ),
+      ],
+    );
+  }
+}
+
+/// 備份與還原：匯出＝組 JSON 寫到 systemTemp 再分享（同截圖分享的路子，
+/// 固定檔名不堆積）；匯入＝貼上 JSON → 非破壞性合併（邏輯全在 [GameStorage]）。
+class _BackupSection extends StatefulWidget {
+  final GameStorage storage;
+
+  const _BackupSection({required this.storage});
+
+  @override
+  State<_BackupSection> createState() => _BackupSectionState();
+}
+
+class _BackupSectionState extends State<_BackupSection> {
+  bool _busy = false;
+
+  Future<void> _export() async {
+    final l = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      final now = DateTime.now();
+      final path = '${Directory.systemTemp.path}/d2048-back-'
+          '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}.json';
+      await File(path).writeAsString(widget.storage.exportBackupJson());
+      await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
+      if (!mounted) return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l.exportBackupDone)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _import() async {
+    final l = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final pasted = await _ImportPasteDialog.show(context);
+    if (pasted == null || pasted.isEmpty || !mounted) return;
+    setState(() => _busy = true);
+    final result = await widget.storage.importBackup(pasted);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    final String message;
+    if (!result.ok) {
+      message = '${l.importFailed}: ${result.error}';
+    } else if (result.writeError != null) {
+      message = '${l.importWriteFailed}: ${result.writeError}';
+    } else {
+      message = l.importResult(
+        result.playersAdded,
+        result.snapshotsAdded,
+        result.historyAdded,
+        result.snapshotsSkipped + result.historySkipped,
+      );
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Text(
+            l.backupSection,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l.backupHelp, style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextButton(onPressed: _busy ? null : _export, child: Text(l.exportBackup)),
+                    const SizedBox(width: 8),
+                    TextButton(onPressed: _busy ? null : _import, child: Text(l.importBackup)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const Divider(),
+      ],
+    );
+  }
+}
+
+/// 設定頁（比照 dHealth 的 SetupScreen）：語言、主題、震動、Telegram、統計、備份。
 class SettingsScreen extends StatelessWidget {
   final SettingsModel settings;
+  final GameStorage storage;
   final GameStats? stats;
 
-  const SettingsScreen({super.key, required this.settings, this.stats});
+  const SettingsScreen({super.key, required this.settings, required this.storage, this.stats});
 
   @override
   Widget build(BuildContext context) {
@@ -216,6 +366,8 @@ class SettingsScreen extends StatelessWidget {
             ListTile(dense: true, title: Text(l.maxTile), trailing: Text('${stats!.maxTile}')),
             ListTile(dense: true, title: Text(l.totalMerges), trailing: Text('${stats!.totalMerges}')),
           ],
+          const Divider(),
+          _BackupSection(storage: storage),
           // 版號：設定頁最下面。
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),

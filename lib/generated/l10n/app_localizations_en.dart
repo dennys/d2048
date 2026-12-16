@@ -221,4 +221,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get telegramSendFailed => 'Couldn\'t send to Telegram';
+
+  @override
+  String get backupSection => 'Backup & restore';
+
+  @override
+  String get backupHelp =>
+      'Exports players, stats, best scores, snapshots and leaderboard history — not settings, in-progress games or the Telegram token. Restart the app after importing.';
+
+  @override
+  String get exportBackup => 'Export';
+
+  @override
+  String get exportBackupDone => 'Backup file shared';
+
+  @override
+  String get importBackup => 'Import';
+
+  @override
+  String get importHint => 'Paste backup JSON';
+
+  @override
+  String importResult(int players, int snapshots, int history, int skipped) {
+    return 'Imported $players players, $snapshots snapshots, $history history rows (skipped $skipped duplicates)';
+  }
+
+  @override
+  String get importFailed => 'Import failed';
+
+  @override
+  String get importWriteFailed => 'Imported, but writing to storage failed';
 }

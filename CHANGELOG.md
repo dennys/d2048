@@ -9,6 +9,7 @@
 - review.md 全 20 條處置完畢後刪除；末三條：H-5 fix＋測試、H-6／F-2 補註解
 - G-3 README Features 補齊；D 組調整：D-2 Semantics 用戶決定不做（→F-9）、D-1／D-5 降優先（focus Android）
 - 留檔 nit（review F-2 殘留）：玩家無改名／刪除、玩家數無上限——暫不立項，有需要再撿
+- 設定頁新增「備份與還原」：匯出 JSON（分享）＋匯入非破壞性合併（新玩家加入、既有 stats/bestScores 不覆蓋、快照與歷史去重；絕不含 Telegram 憑證）。格式文件見 README「Backup & restore」。
 
 ## 2026-12-14
 - 排行榜改造：撤 Telegram 家庭榜讀取面、改本地逐局榜（期間×格數篩選）；設定頁版號 v1.1

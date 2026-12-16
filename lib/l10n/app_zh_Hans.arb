@@ -67,5 +67,14 @@
   "sendToTelegram": "发送到 Telegram",
   "telegramSent": "已发送到 Telegram",
   "telegramNoGame": "请先完成一局",
-  "telegramSendFailed": "发送到 Telegram 失败"
+  "telegramSendFailed": "发送到 Telegram 失败",
+  "backupSection": "备份与恢复",
+  "backupHelp": "导出玩家、统计、最高分、快照与排行榜历史；不含设置、进行中的存档与 Telegram 密钥。导入后建议重启应用。",
+  "exportBackup": "导出",
+  "exportBackupDone": "备份文件已分享",
+  "importBackup": "导入",
+  "importHint": "粘贴备份 JSON",
+  "importResult": "已导入 {players} 位玩家、{snapshots} 个快照、{history} 条历史（跳过 {skipped} 条重复）",
+  "importFailed": "导入失败",
+  "importWriteFailed": "已合并，但写入存储失败"
 }

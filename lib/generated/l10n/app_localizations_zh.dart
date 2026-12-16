@@ -216,6 +216,36 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get telegramSendFailed => '送到 Telegram 失敗';
+
+  @override
+  String get backupSection => '備份與還原';
+
+  @override
+  String get backupHelp =>
+      '匯出玩家、統計、最高分、快照與排行榜歷史；不含設定、進行中存檔與 Telegram 金鑰。匯入後建議重啟 App。';
+
+  @override
+  String get exportBackup => '匯出';
+
+  @override
+  String get exportBackupDone => '備份檔已分享';
+
+  @override
+  String get importBackup => '匯入';
+
+  @override
+  String get importHint => '貼上備份 JSON';
+
+  @override
+  String importResult(int players, int snapshots, int history, int skipped) {
+    return '已匯入 $players 位玩家、$snapshots 個快照、$history 列歷史（略過 $skipped 筆重複）';
+  }
+
+  @override
+  String get importFailed => '匯入失敗';
+
+  @override
+  String get importWriteFailed => '已合併，但寫入儲存失敗';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -429,6 +459,36 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get telegramSendFailed => '发送到 Telegram 失败';
+
+  @override
+  String get backupSection => '备份与恢复';
+
+  @override
+  String get backupHelp =>
+      '导出玩家、统计、最高分、快照与排行榜历史；不含设置、进行中的存档与 Telegram 密钥。导入后建议重启应用。';
+
+  @override
+  String get exportBackup => '导出';
+
+  @override
+  String get exportBackupDone => '备份文件已分享';
+
+  @override
+  String get importBackup => '导入';
+
+  @override
+  String get importHint => '粘贴备份 JSON';
+
+  @override
+  String importResult(int players, int snapshots, int history, int skipped) {
+    return '已导入 $players 位玩家、$snapshots 个快照、$history 条历史（跳过 $skipped 条重复）';
+  }
+
+  @override
+  String get importFailed => '导入失败';
+
+  @override
+  String get importWriteFailed => '已合并，但写入存储失败';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -642,4 +702,34 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get telegramSendFailed => '送到 Telegram 失敗';
+
+  @override
+  String get backupSection => '備份與還原';
+
+  @override
+  String get backupHelp =>
+      '匯出玩家、統計、最高分、快照與排行榜歷史；不含設定、進行中存檔與 Telegram 金鑰。匯入後建議重啟 App。';
+
+  @override
+  String get exportBackup => '匯出';
+
+  @override
+  String get exportBackupDone => '備份檔已分享';
+
+  @override
+  String get importBackup => '匯入';
+
+  @override
+  String get importHint => '貼上備份 JSON';
+
+  @override
+  String importResult(int players, int snapshots, int history, int skipped) {
+    return '已匯入 $players 位玩家、$snapshots 個快照、$history 列歷史（略過 $skipped 筆重複）';
+  }
+
+  @override
+  String get importFailed => '匯入失敗';
+
+  @override
+  String get importWriteFailed => '已合併，但寫入儲存失敗';
 }

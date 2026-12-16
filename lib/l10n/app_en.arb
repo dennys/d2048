@@ -81,5 +81,30 @@
   "sendToTelegram": "Send to Telegram",
   "telegramSent": "Sent to Telegram",
   "telegramNoGame": "Finish a game first",
-  "telegramSendFailed": "Couldn't send to Telegram"
+  "telegramSendFailed": "Couldn't send to Telegram",
+  "backupSection": "Backup & restore",
+  "backupHelp": "Exports players, stats, best scores, snapshots and leaderboard history — not settings, in-progress games or the Telegram token. Restart the app after importing.",
+  "exportBackup": "Export",
+  "exportBackupDone": "Backup file shared",
+  "importBackup": "Import",
+  "importHint": "Paste backup JSON",
+  "importResult": "Imported {players} players, {snapshots} snapshots, {history} history rows (skipped {skipped} duplicates)",
+  "importFailed": "Import failed",
+  "importWriteFailed": "Imported, but writing to storage failed",
+  "@importResult": {
+    "placeholders": {
+      "players": {
+        "type": "int"
+      },
+      "snapshots": {
+        "type": "int"
+      },
+      "history": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  }
 }

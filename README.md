@@ -100,6 +100,56 @@ and is only sent to `api.telegram.org`.
 - Release builds need network access: the Android `INTERNET` permission is
   declared in the manifest.
 
+## Backup & restore
+
+Settings → **Backup & restore**:
+
+- **Export** writes a JSON file (`d2048-back-YYYYMMDD.json`) to the system
+  temp directory and opens the share sheet. It contains every player with
+  their stats, best scores, snapshots, plus the leaderboard history — but
+  **not** app settings, in-progress games or the Telegram token (a shareable
+  export must never carry secrets).
+- **Import** pastes such a file back in. The merge is non-destructive: new
+  player names are added, an existing player's stats and best scores are
+  kept, snapshots are deduplicated by name + timestamp and history rows are
+  deduplicated. Nothing is ever deleted; in-progress games and settings are
+  not touched. Restart the app afterwards so the open screens pick the data
+  up.
+
+The file format (schema 1):
+
+```json
+{
+  "app": "d2048",
+  "schema": 1,
+  "exportedAt": "2026-12-15T10:00:00.000",
+  "players": ["Amy", "Bob"],
+  "perPlayer": {
+    "Amy": {
+      "stats": {"gamesPlayed": 3, "wins": 1, "maxTile": 512, "totalMerges": 40},
+      "bestScores": {"4": 1024},
+      "snapshots": [
+        {
+          "name": "my board",
+          "boardSize": 4,
+          "tiles": [{"id": 1, "value": 2, "row": 0, "col": 0}],
+          "score": 100,
+          "savedAt": 1767225600000
+        }
+      ]
+    },
+    "Bob": {
+      "stats": {"gamesPlayed": 0, "wins": 0, "maxTile": 0, "totalMerges": 0},
+      "bestScores": {},
+      "snapshots": []
+    }
+  },
+  "gameHistory": [
+    {"date": 20261201, "size": 4, "player": "Amy", "score": 100}
+  ]
+}
+```
+
 ## Records
 
 In-progress work: [TODO.md](TODO.md). Completed work: [CHANGELOG.md](CHANGELOG.md).
